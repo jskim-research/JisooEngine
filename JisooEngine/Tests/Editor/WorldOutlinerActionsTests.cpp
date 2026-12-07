@@ -140,4 +140,88 @@ void RegisterWorldOutlinerActionsTests(FTestRunner& Runner)
                 "World가 없으면 생성이 실패해야 한다.");
             Test.Expect(!WorldOutlinerActions::DestroyActor(nullptr, nullptr), "World가 없으면 삭제가 실패해야 한다.");
         });
+
+    Runner.Add(
+        "WorldOutlinerActions.DuplicateCopiesTransformAndColor",
+        [](FTestContext& Test)
+        {
+            UWorld* World = NewObject<UWorld>(nullptr, "OutlinerDuplicateWorld");
+            AActor* Source = WorldOutlinerActions::SpawnTriangleActor(
+                World, "Src", {120.0f, -30.0f, 40.0f}, {0.1f, 0.5f, 0.9f, 1.0f});
+            AActor* Copy = WorldOutlinerActions::DuplicateActor(World, Source);
+
+            Test.Expect(Copy != nullptr && Copy != Source, "복제는 새 Actor를 만들어야 한다.");
+            Test.Expect(World->GetActors().size() == 2, "원본과 복제본이 함께 있어야 한다.");
+            Test.Expect(World->GetScene()->GetPrimitiveCount() == 2, "복제본의 Proxy가 추가되어야 한다.");
+            if (Copy != nullptr)
+            {
+                Test.Expect(Copy->GetName() == "Src_Copy", "복제본 이름은 원본 이름에 _Copy를 붙인다.");
+                UTriangleComponent* From = Source->GetComponentByClass<UTriangleComponent>();
+                UTriangleComponent* To = Copy->GetComponentByClass<UTriangleComponent>();
+                Test.Expect(To != nullptr, "복제본에 삼각형 Component가 있어야 한다.");
+                if (To != nullptr)
+                {
+                    const FVector& A = From->GetRelativeTransform().Translation;
+                    const FVector& B = To->GetRelativeTransform().Translation;
+                    Test.Expect(
+                        NearlyEqual(A.X, B.X) && NearlyEqual(A.Y, B.Y) && NearlyEqual(A.Z, B.Z),
+                        "복제본 위치가 원본과 같아야 한다.");
+                    Test.Expect(
+                        NearlyEqual(From->GetColor().R, To->GetColor().R)
+                            && NearlyEqual(From->GetColor().G, To->GetColor().G)
+                            && NearlyEqual(From->GetColor().B, To->GetColor().B),
+                        "복제본 색이 원본과 같아야 한다.");
+                }
+            }
+            Test.Expect(
+                WorldOutlinerActions::DuplicateActor(World, nullptr) == nullptr
+                    && WorldOutlinerActions::DuplicateActor(nullptr, Source) == nullptr,
+                "null 입력은 복제에 실패해야 한다.");
+
+            DestroyTestWorld(World);
+        });
+
+    Runner.Add(
+        "WorldOutlinerActions.HideReflectsInProxyVisibility",
+        [](FTestContext& Test)
+        {
+            UWorld* World = NewObject<UWorld>(nullptr, "OutlinerHideWorld");
+            AActor* Actor = WorldOutlinerActions::SpawnTriangleActor(
+                World, "Hide", {300.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f, 1.0f});
+            Test.Expect(WorldOutlinerActions::IsActorVisible(Actor), "생성 직후에는 보여야 한다.");
+
+            Test.Expect(WorldOutlinerActions::SetActorVisible(Actor, false), "숨김 요청이 성공해야 한다.");
+            Test.Expect(!WorldOutlinerActions::IsActorVisible(Actor), "숨김 상태로 조회되어야 한다.");
+            FMeshBatchCollector Hidden;
+            GatherVisibleMeshBatches(*World->GetScene(), Hidden);
+            Test.Expect(Hidden.Num() == 0, "숨긴 Actor는 MeshBatch를 제출하지 않아야 한다.");
+            Test.Expect(World->GetScene()->GetPrimitiveCount() == 1, "숨겨도 Proxy는 유지되어야 한다.");
+
+            WorldOutlinerActions::SetActorVisible(Actor, true);
+            FMeshBatchCollector Shown;
+            GatherVisibleMeshBatches(*World->GetScene(), Shown);
+            Test.Expect(Shown.Num() == 1, "다시 보이면 MeshBatch를 제출해야 한다.");
+            Test.Expect(!WorldOutlinerActions::SetActorVisible(nullptr, true), "null Actor는 실패해야 한다.");
+
+            DestroyTestWorld(World);
+        });
+
+    Runner.Add(
+        "WorldOutlinerActions.ShortcutIgnoredWhileTyping",
+        [](FTestContext& Test)
+        {
+            using WorldOutlinerActions::EShortcutAction;
+            Test.Expect(
+                WorldOutlinerActions::ResolveShortcut(true, false, false) == EShortcutAction::Delete,
+                "Delete는 삭제 동작이어야 한다.");
+            Test.Expect(
+                WorldOutlinerActions::ResolveShortcut(false, true, false) == EShortcutAction::Duplicate,
+                "Ctrl+D는 복제 동작이어야 한다.");
+            Test.Expect(
+                WorldOutlinerActions::ResolveShortcut(true, true, true) == EShortcutAction::None,
+                "글자 입력 중에는 모든 단축키를 무시해야 한다.");
+            Test.Expect(
+                WorldOutlinerActions::ResolveShortcut(false, false, false) == EShortcutAction::None,
+                "입력이 없으면 동작이 없어야 한다.");
+        });
 }

@@ -41,6 +41,9 @@ FWorldOutlinerPanel::FWorldOutlinerPanel(FEditorContext& InContext)
 
 void FWorldOutlinerPanel::Draw(UWorld& World)
 {
+    // Panel이 닫혀 있어도 단축키는 동작해야 하므로 열림 여부 판정보다 먼저 처리한다.
+    HandleShortcuts(World);
+
     if (!bOpen)
     {
         return;
@@ -74,6 +77,12 @@ void FWorldOutlinerPanel::Draw(UWorld& World)
             const char* Label = Actor->GetName().empty()
                 ? "<Unnamed Actor>"
                 : Actor->GetName().c_str();
+            bool bVisible = WorldOutlinerActions::IsActorVisible(Actor);
+            if (ImGui::Checkbox("##Visible", &bVisible))
+            {
+                WorldOutlinerActions::SetActorVisible(Actor, bVisible);
+            }
+            ImGui::SameLine();
             if (ImGui::Selectable(Label, Context.Selection.IsSelected(Actor)))
             {
                 Context.Selection.Select(Actor);
@@ -121,6 +130,34 @@ void FWorldOutlinerPanel::DrawSpawnControls(UWorld& World)
         Context.Selection.Clear();
     }
     ImGui::EndDisabled();
+}
+
+void FWorldOutlinerPanel::HandleShortcuts(UWorld& World)
+{
+    const ImGuiIO& Io = ImGui::GetIO();
+    const WorldOutlinerActions::EShortcutAction Action = WorldOutlinerActions::ResolveShortcut(
+        ImGui::IsKeyPressed(ImGuiKey_Delete, false),
+        Io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D, false),
+        Io.WantTextInput);
+
+    AActor* Selected = Context.Selection.GetSelectedActor();
+    if (Selected == nullptr)
+    {
+        return;
+    }
+
+    if (Action == WorldOutlinerActions::EShortcutAction::Delete)
+    {
+        WorldOutlinerActions::DestroyActor(&World, Selected);
+        Context.Selection.Clear();
+    }
+    else if (Action == WorldOutlinerActions::EShortcutAction::Duplicate)
+    {
+        if (AActor* Copy = WorldOutlinerActions::DuplicateActor(&World, Selected))
+        {
+            Context.Selection.Select(Copy);
+        }
+    }
 }
 
 void FWorldOutlinerPanel::SetOpen(bool bInOpen)

@@ -56,7 +56,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | E10 | C 화면 | 카메라 보강(속도 조절·최소 툴바, F 포커스) | F 포커스만 E01 | S~M | - | 진행중 |
 | E11 | C 화면 | Viewport 2·4분할 | - | M~L | - | 미진행 |
 | E12 | C 화면 | Frame 표시 (구 T26) | T02 | S~M | - | 완료 (수동 확인 대기) |
-| E13 | D Outliner·Component | 삭제·복제 단축키, 가시성 토글 | E01 | S~M | - | 미진행 |
+| E13 | D Outliner·Component | 삭제·복제 단축키, 가시성 토글 | E01 | S~M | - | 구현 완료 (수동 확인 대기) |
 | E14 | D Outliner·Component | 이름 변경, 계층 표시 | E01 | M | 승인 | 미진행 |
 | E15 | D Outliner·Component | Component 목록·추가·삭제 | E01 | M | - | 미진행 |
 | E16 | D Outliner·Component | Component 속성 편집 (구 T17 속성 패널) | E03, E15 | M | 결정 | 미진행 |
@@ -258,7 +258,7 @@ E03과 E15는 같은 Details Panel을 쓰므로 E03을 먼저 하는 편이 낫�
 ## D. Outliner·Component
 
 ### E13 삭제·복제 단축키, 가시성 토글
-- 상태: 미진행
+- 상태: 구현 완료 (수동 확인 대기)
 - 목표: Delete로 삭제, Ctrl+D로 복제, Outliner에서 보이기·숨기기.
 - 선행: E01
 - 변경 범위: `Editor/UI`(`WorldOutlinerActions` 확장), 테스트

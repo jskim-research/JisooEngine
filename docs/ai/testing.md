@@ -205,6 +205,9 @@ World Outliner가 호출하는 Actor 생성·삭제 함수(`Editor/UI/WorldOutli
 | `WorldOutlinerActions.DestroyRemovesActorAndProxy` | 삭제가 해당 Actor와 Proxy만 제거하고 중복·null 삭제는 실패하는지 확인하기 위해 |
 | `WorldOutlinerActions.SetColorAfterRegistrationReplacesProxy` | 등록된 Component의 색 변경이 Proxy 재생성으로 반영되고 Proxy가 중복되지 않으며 위치가 유지되는지 확인하기 위해 |
 | `WorldOutlinerActions.InvalidWorldFails` | World가 없는 호출이 크래시 없이 실패하는지 확인하기 위해 |
+| `WorldOutlinerActions.DuplicateCopiesTransformAndColor` | 복제본이 원본의 Transform·색을 같은 값으로 갖고 Proxy가 추가되며 null 입력은 실패하는지 확인하기 위해 |
+| `WorldOutlinerActions.HideReflectsInProxyVisibility` | 숨김이 Proxy Visibility에 반영되어 MeshBatch 제출이 멈추고 다시 보이면 재개되는지 확인하기 위해 |
+| `WorldOutlinerActions.ShortcutIgnoredWhileTyping` | Delete·Ctrl+D 해석과 글자 입력 중 단축키 무시 규칙을 고정하기 위해 |
 
 ### 수동 확인: T06 가림 재검증 (자동화하지 않음)
 

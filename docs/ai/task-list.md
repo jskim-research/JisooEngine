@@ -30,7 +30,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 34 |
+| 미진행 | 35 |
 | 진행중 | 0 |
 | 완료 | 0 |
 
@@ -38,7 +38,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 |---|---|---|---|---|---|---|
 | T01 | A 기반 | Math 규칙 확정(Quaternion·역행렬·Euler) | - | M | 결정 | 미진행 |
 | T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 미진행 |
-| T03 | A 기반 | `TObjectPtr`/`TWeakObjectPtr` | - | L | 승인 | 미진행 |
+| T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 미진행 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
 | T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 미진행 |
@@ -60,6 +60,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T22 | E 진단·실행 | Debug Draw·상태 표시 | T07, T19 | M | - | 미진행 |
 | T23 | E 진단·실행 | Debug Layer·PIX·DRED | (T06 권장) | S~M | - | 미진행 |
 | T24 | E 진단·실행 | 패키징·exe·PDB 보존 | T16 | M | - | 미진행 |
+| T25 | C 장면 | GC와 강한 참조 `TObjectPtr` | T03, T14 | L | 승인·결정 | 미진행 |
 | V1 | F 수직 검증 | 충돌 질의 검증 | T20, T21 | S | - | 미진행 |
 | V2 | F 수직 검증 | 기본 이동 | T20, T21 | M | - | 미진행 |
 | V3 | F 수직 검증 | 벽 한 면 | T20, T21 | M | - | 미진행 |
@@ -74,11 +75,12 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 ```text
 [A 기반 정리]  T01 Math ─┬─ T05 Frustum/Culling
                T02 루프  │
-               T03 ObjPtr├─ T04 World 파괴 정책
+               T03 약한참조├─ T04 World 파괴 정책
 [B 렌더링]     T06 Depth ─ T07 Shader/PSO Cache ─ T08 Upload 할당기
                T09 색공간      │
                                ├─ T10 StaticMesh ─ T11 Material/Texture ─ T12 라이팅 ─ (T13 그림자)
 [C 장면·속성]  T14 Property ─ T15 직렬화/Asset ─ T16 Level/저장·로드 ─ T17 편집↔플레이 월드
+               T03 + T14 ─ T25 GC·TObjectPtr
 [D 충돌·이동]  T18 충돌 라이브러리 결정 ─ T19 Collision Component ─ T20 Raycast/Sweep ─ T21 이동·카메라
 [E 진단·배포]  T22 Debug Draw ─ T23 GPU 진단 / T24 패키징·보존
 [F 수직 검증]  V1~V6 ─ D1 채택 결정 ─ G1~G3 (채택 후)
@@ -108,14 +110,14 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 크기: S~M
 - 재검토 목록: "`sleep_for(1ms)`…", "최대 DeltaSeconds clamp…". Fixed Tick 분리는 T20에서 다룬다.
 
-### T03 타입 안전 UObject 참조 `TObjectPtr` / `TWeakObjectPtr` — **승인 필요**
+### T03 타입 안전 약한 UObject 참조 `TWeakObjectPtr` — **승인 필요** (1안으로 사용자 승인)
 - 상태: 미진행
-- 목표: 컨테이너와 객체 관계에 직접 저장한 `FObjectHandle`을 강한·약한 참조 타입으로 교체한다.
+- 목표: 컨테이너와 객체 관계에 직접 저장한 `FObjectHandle`을 `TWeakObjectPtr<T>`로 교체해 타입 안전한 접근을 얻는다. 파괴나 슬롯 재사용 뒤에는 `nullptr`로 해석되어야 한다. `std::shared_ptr`은 쓰지 않는다. 강한 참조 `TObjectPtr`과 Owner·부착 관계의 강/약 결정은 GC 도입 Task(T25)로 미룬다. 이번에는 소유 관계도 `TWeakObjectPtr`로 통일한다.
 - 선행: 없음
-- 변경 범위: `Runtime/CoreUObject`(새 참조 타입), `Runtime/Engine`의 World·Actor·Component 컨테이너와 호출부, 테스트
-- 완료 조건: 강한 참조는 대상 생존을 보장하고 약한 참조는 파괴·슬롯 재사용 뒤 `nullptr`로 해석됨(테스트). `std::shared_ptr`을 쓰지 않음. 기존 `CoreUObject.*`, `EngineLifecycle.*` 테스트가 수정 없이(또는 API 변경분만) 통과. Component→Owner, AttachParent/Children의 강·약 구분을 결정 문서에 기록.
-- 크기: L (참조 타입 도입 → 컨테이너 교체로 2분할 권장)
-- 재검토 목록: "`FObjectHandle`을 타입 안전한…", "`Component → Owner`와…"
+- 변경 범위: `Runtime/CoreUObject`(`TWeakObjectPtr`), `Runtime/Engine`의 World·Actor·Component 컨테이너와 호출부, 테스트
+- 완료 조건: 기존 `CoreUObject.*`, `EngineLifecycle.*`, `SceneComponent.*`, `RenderScene.*` 테스트가 통과하고(API 변경분만 수정), 약한 참조 신규 테스트(파괴 후 `nullptr`, 슬롯 재사용 후 `nullptr`, 타입 불일치 시 `nullptr`)가 통과함. `std::shared_ptr`을 쓰지 않음.
+- 크기: M (참조 타입과 단위 테스트 → 컨테이너·관계 교체로 2분할)
+- 재검토 목록: "`FObjectHandle`을 타입 안전한…". "`Component → Owner`와…"는 T25로 넘긴다.
 
 ### T04 World 파괴 중 정책 정리
 - 상태: 미진행
@@ -235,6 +237,14 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 완료 조건: Play 중 변경이 Stop 후 사라지고 편집 상태가 유지됨(테스트). Editor World와 Play World가 별도 Scene을 가짐. 속성 패널에서 선택 Actor의 Property 편집 가능. Viewport Camera·Layout 상태 복원 범위도 이 Task에서 결정.
 - 크기: L (World Context / Play 전환 / 속성 패널로 분할 권장)
 
+### T25 GC와 강한 참조 `TObjectPtr` — **승인 필요 · 결정 필요**
+- 상태: 미진행
+- 목표: GC 도입 시 Outer, 강한 참조, Root Set, 도달성 규칙을 확정하고 `TObjectPtr`을 추가한다. `Component → Owner`와 `SceneComponent → AttachParent/Children`의 강/약 구분을 결정하고, 수동 연쇄 파괴와 GC의 역할을 재검토한다.
+- 선행: T03, T14 (GC가 Property 참조를 추적하므로)
+- 변경 범위: `Runtime/CoreUObject`(GC, `TObjectPtr`, Root Set), `Runtime/Engine`의 소유 관계, 결정 문서(`docs/ai/decisions/`), 테스트
+- 완료 조건: 도달성 테스트 통과(Root Set에서 닿지 않는 객체는 수집되고 강한 참조로 닿는 객체는 유지됨). 기존 테스트 통과. Owner·부착 관계의 강/약 결정과 수동 연쇄 파괴와의 역할이 결정 문서에 기록됨.
+- 크기: L
+
 ## D. 충돌·이동
 
 ### T18 충돌 라이브러리와 충돌체 형태 결정 — **결정 필요**
@@ -333,7 +343,7 @@ G1~G3은 D1 이후 이 문서에 하위 Task로 풀어 쓴다. 우산·공중 �
 |---|---|
 | 동적 모듈(DLL) | 정적 링크의 한계가 실제로 드러날 때 |
 | 자동 UProperty 생성기 / Clang 기반 분석기 | 수동 Property 등록이 부담될 때 |
-| GC·CDO·Archetype | 수동 연쇄 파괴나 기본값 관리가 한계일 때 |
+| CDO·Archetype | 기본값 관리가 한계일 때 (GC는 T25로 올렸다) |
 | Tick Function·Tick Manager | Tick 선후행·병렬 실행이 필요할 때 |
 | Render Thread, 비동기 update queue, SceneInfo·공간 인덱스 | 단일 스레드가 병목으로 측정될 때 |
 | 다수 광원·CSM | 그림자 범위를 넓힐 때 |

@@ -8,13 +8,16 @@
   - World → Actor, Actor → Component처럼 생존을 보장하는 관계는 `TObjectPtr<T>`에 해당하는 강한 참조가 필요하다.
   - 외부 관찰자처럼 생존을 보장하지 않는 관계는 `TWeakObjectPtr<T>`에 해당하는 약한 참조가 필요하다.
   - `std::shared_ptr`이 아니라 `GUObjectArray`, GC와 Property 참조 추적을 이해하는 전용 타입으로 구현한다.
+  - 메모: T03(약한 참조 `TWeakObjectPtr`)에서 처리한다. 강한 참조 `TObjectPtr`은 T25(GC·강한 참조)로 넘긴다.
 - [ ] `Component → Owner`와 `SceneComponent → AttachParent/Children` 관계가 강한 참조인지 약한 참조인지 GC·직렬화·복제 요구와 함께 확정한다.
+  - 메모: T03에서는 `TWeakObjectPtr`로 통일하고, 강/약 결정은 T25(GC·강한 참조)에서 처리한다.
 - [ ] `AActor::GetWorld()`가 `PendingDestroy` 또는 `BeginDestroyed` World를 언제부터 `nullptr`로 취급할지 확정한다.
   - Component의 등록 해제는 캐시된 `RegisteredWorld`를 사용하므로 이 결정과 분리한다.
   - 등록되지 않은 객체가 파괴 중 World에 접근해야 하는 사례가 생기면 별도 정리용 API를 검토한다.
 - [ ] `BeginDestroyed` 상태를 `BeginDestroy()` 호출 전과 후 중 언제 설정할지 확정한다.
 - [ ] World 파괴 중 `SpawnActor`, BeginPlay와 기타 상태 변경 API를 명시적으로 거부한다.
 - [ ] GC 도입 시 `Outer`, 강한 참조, Root Set과 도달성 규칙을 확정하고 수동 연쇄 파괴와의 역할을 재검토한다.
+  - 메모: T25(GC·강한 참조)에서 처리한다.
 - [ ] `GUObjectArray`의 슬롯 vector가 최대 사용량 이후 줄어들지 않는 현재 정책을 검토한다.
   - 현재는 해제된 Index를 `FreeIndices`에 넣어 재사용하며 주소 슬롯을 erase하거나 재배열하지 않는다.
   - 메모리 회수나 compaction이 필요해지면 Handle 안정성과 함께 설계한다.

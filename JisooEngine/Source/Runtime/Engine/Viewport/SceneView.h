@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Runtime/Core/Math/MathTypes.h"
+#include "Runtime/Render/Mesh/MeshBatch.h"
 #include "Runtime/Render/Scene/Frustum.h"
 #include "Runtime/Render/Target/RenderTargetHandle.h"
 
@@ -64,4 +65,11 @@ struct FSceneViewFamily
     FViewportOutput Output{};
     EViewMode ViewMode = EViewMode::Lit;
     std::vector<FSceneView> Views;
+
+    /**
+     * Scene에 등록하지 않고 이번 요청에만 그릴 Batch다(Editor Grid·축 등). 모든 View에 같은 월드 공간
+     * Batch로 추가되며 Scene Proxy와 같은 Pass 분류를 거치지만 Frustum Culling은 하지 않는다.
+     * Vertices가 가리키는 정점은 요청자가 소유하며 RenderViewFamily가 반환할 때까지 유효해야 한다.
+     */
+    std::vector<FMeshBatch> DynamicMeshBatches;
 };

@@ -22,7 +22,12 @@ void FViewportClient::Draw(FViewport& Viewport, FRenderer& Renderer)
     ViewFamily.Output = Viewport.GetOutput();
     ViewFamily.ViewMode = ViewMode;
     ViewFamily.Views.push_back(BuildSceneView(Viewport));
+    AddDynamicMeshBatches(ViewFamily);
     Renderer.RenderViewFamily(ViewFamily);
+}
+
+void FViewportClient::AddDynamicMeshBatches(FSceneViewFamily&)
+{
 }
 
 void FViewportClient::SetScene(const FScene* InScene) noexcept

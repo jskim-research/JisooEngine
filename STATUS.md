@@ -12,6 +12,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - Main·off-screen Target마다 Depth를 두고 Opaque Pass가 Depth Test·Write로 가림 처리(T06)
 - View Frustum Culling(화면 밖 Proxy는 MeshBatch 수집에서만 제외)과 앞면 winding(CW)·Back Cull(T05)
 - Editor: 단일 뷰포트(2·4분할 구조만 있고 미활성), 입력 라우팅, 비행 카메라, ImGui UI, World Outliner에서 색·위치를 지정한 삼각형 Actor 생성·삭제(T27)
+- Line Pass(Opaque 다음, Depth Test만·Write 없음)와 Editor 뷰포트 바닥 Grid·X/Y/Z 축, `View > Grid`로 켜고 끔. 물체에 가려짐은 Readback 테스트로 확인, 화면 수동 확인 대기(E08)
 - 프레임 제어: VSync + 고해상도 Waitable Timer 상한, Delta 상한 0.1초(`FFrameTimer`)
 - Dynamic Upload: FrameResource마다 64KB page 선형 할당, 초과 시 다음 page, 큰 Batch는 전용 page, Fence 완료 전 재사용 없음, 실패는 진단 로그(T08)
 - 색 공간 계약: `FLinearColor`는 Linear, sRGB 입력은 `FromSRGB`, sRGB 인코딩은 셰이더 최종 출력에서만([아키텍처](docs/ai/architecture.md))
@@ -30,14 +31,16 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 | 색은 Linear로 계산하고 최종 출력에서만 sRGB로 인코딩한다 | 조명·혼합을 올바른 공간에서 하고 ImGui와 BackBuffer 포맷을 공유하기 위해 | [아키텍처](docs/ai/architecture.md) |
 | 충돌은 Jolt Physics를 질의 전용으로 채택한다 | 벽 주행 검증에서 충돌 정확도를 검증된 라이브러리에 맡기고 이동 제어에 집중하기 위해 | [결정](docs/ai/decisions/충돌%20라이브러리와%20충돌체%20형태%20결정.md) |
 | 삼각형 앞면은 화면 기준 CW, Opaque PSO는 Back Cull | D3D 기본이자 Unreal과 같아 왼손 좌표계와 가져오기 규칙이 단순해서 | [결정](docs/ai/decisions/삼각형%20앞면%20winding과%20Cull%20Mode%20결정.md) |
+| Grid는 Actor가 아니라 Editor ViewportClient가 ViewFamily에 싣는 선 목록이고, Line Pass가 Opaque 뒤에 Depth Test(Write 없음)로 그린다 | 물체에 가려지면서 Game·저장·Outliner에 섞이지 않고 Debug Draw·선택 상자가 같은 경로를 쓰게 하기 위해 | [결정](docs/ai/decisions/Editor%20Grid와%20Line%20Pass%20결정.md) |
 | 코드 주석은 Epic 방식의 한글로 쓴다 | 코드로 알기 어려운 의도·계약만 남기고 빠르게 학습하기 위해 | [결정](docs/ai/decisions/Epic%20Games%20방식%20한글%20코드%20주석%20결정.md) |
 
 ## 남은 문제 (임시 구현)
 - UObject 참조는 `TWeakObjectPtr`(약한 참조)만 있음. 강한 참조·GC는 T25에서 도입
-- 셰이더·PSO 선택이 단일 경로(Opaque Pass 하나)
+- 셰이더는 `DefaultMesh.hlsl` 하나를 Opaque·Line Pass가 각자 직접 컴파일(Shader Library·PSO Cache 없음)
 - Depth는 sampling 불가 형식 고정, Target 해제·Resize는 GPU 전체 대기(T06)
 - Upload page는 Slot마다 따로 두고 기본 page를 줄이지 않음(T08)
-- 전체 목록 46개(미완료 31): [재검토 목록](docs/ai/implementation-revisit-list.md)
+- 선은 1 pixel aliased(먼 Grid Moire), Grid는 ±50m 고정 범위(E08)
+- 전체 목록 51개(미완료 36): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
 [구현 Task 목록](docs/ai/task-list.md) · [에디터 Task 목록](docs/ai/editor-task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md) · [Upload 버퍼](docs/human/learning/Upload-버퍼와-page-할당기.md)

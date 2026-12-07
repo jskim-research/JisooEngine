@@ -1,11 +1,14 @@
 #include "Runtime/Render/Mesh/MeshPassPipeline.h"
 
+#include "Runtime/Render/Mesh/LineMeshPass.h"
 #include "Runtime/Render/Mesh/MeshBatch.h"
 #include "Runtime/Render/Mesh/OpaqueMeshPass.h"
 
 FMeshPassPipeline::FMeshPassPipeline()
 {
+    // Line Pass는 Opaque가 기록한 Depth로 가림을 판정하므로 반드시 Opaque 뒤에 둔다.
     MeshPasses.push_back(std::make_unique<FOpaqueMeshPass>());
+    MeshPasses.push_back(std::make_unique<FLineMeshPass>());
 }
 
 FMeshPassPipeline::~FMeshPassPipeline()

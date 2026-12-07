@@ -117,6 +117,11 @@ FViewport* FViewportPanel::GetActiveViewport() const noexcept
     return Layout != nullptr ? Layout->GetActiveViewport() : nullptr;
 }
 
+FEditorViewportClient* FViewportPanel::GetActiveViewportClient() const noexcept
+{
+    return Layout != nullptr ? Layout->GetActiveViewportClient() : nullptr;
+}
+
 bool FViewportPanel::SetActiveViewport(FViewport* Viewport) noexcept
 {
     return Layout != nullptr && Layout->SetActiveViewport(Viewport);

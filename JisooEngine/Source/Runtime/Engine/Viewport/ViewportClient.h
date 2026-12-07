@@ -40,6 +40,13 @@ public:
 protected:
     [[nodiscard]] virtual FSceneView BuildSceneView(const FViewport& Viewport) const;
 
+    /**
+     * Draw가 View를 채운 뒤 Renderer 제출 직전에 호출한다. 파생 Client는 Scene 밖의 프레임 로컬 Batch를
+     * ViewFamily.DynamicMeshBatches에 추가할 수 있으며, Batch 정점은 이번 Draw가 반환할 때까지 소유해야 한다.
+     * 기본 구현은 아무것도 추가하지 않는다(Game Viewport).
+     */
+    virtual void AddDynamicMeshBatches(FSceneViewFamily& ViewFamily);
+
     [[nodiscard]] FVector GetCameraForwardVector() const noexcept;
     [[nodiscard]] FVector GetCameraRightVector() const noexcept;
     [[nodiscard]] FVector GetCameraUpVector() const noexcept;

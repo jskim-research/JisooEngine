@@ -75,13 +75,36 @@ namespace
 void RegisterRenderSceneTests(FTestRunner& Runner)
 {
     Runner.Add(
-        "RenderScene.MeshPassPipelineRegistersOpaquePass",
+        "RenderScene.MeshPassPipelineRegistersOpaqueThenLinePass",
         [](FTestContext& Test)
         {
             FMeshPassPipeline Pipeline;
 
-            Test.Expect(Pipeline.NumPasses() == 1, "초기 MeshPassPipeline에는 Opaque Pass 하나가 등록되어야 한다.");
-            Test.Expect(Pipeline.GetPassType(0) == EMeshPass::Opaque, "등록 순서의 첫 Pass가 Opaque여야 한다.");
+            Test.Expect(Pipeline.NumPasses() == 2, "MeshPassPipeline에는 Opaque와 Line Pass가 등록되어야 한다.");
+            if (Pipeline.NumPasses() == 2)
+            {
+                Test.Expect(Pipeline.GetPassType(0) == EMeshPass::Opaque, "등록 순서의 첫 Pass가 Opaque여야 한다.");
+                Test.Expect(Pipeline.GetPassType(1) == EMeshPass::Line, "Line Pass는 Opaque Depth를 쓰므로 Opaque 다음에 실행되어야 한다.");
+            }
+        });
+
+    Runner.Add(
+        "RenderScene.PassMaskSeparatesTrianglesAndLines",
+        [](FTestContext& Test)
+        {
+            const FMeshPassPipeline Pipeline;
+
+            FMeshBatch TriangleBatch;
+            TriangleBatch.PrimitiveTopology = EMeshPrimitiveTopology::TriangleList;
+            const FMeshPassMask TriangleMask = Pipeline.ComputePassMask(TriangleBatch);
+            Test.Expect(TriangleMask.Contains(EMeshPass::Opaque), "Opaque TriangleList는 Opaque Pass 후보여야 한다.");
+            Test.Expect(!TriangleMask.Contains(EMeshPass::Line), "TriangleList는 Line Pass 후보가 아니어야 한다.");
+
+            FMeshBatch LineBatch;
+            LineBatch.PrimitiveTopology = EMeshPrimitiveTopology::LineList;
+            const FMeshPassMask LineMask = Pipeline.ComputePassMask(LineBatch);
+            Test.Expect(LineMask.Contains(EMeshPass::Line), "Opaque LineList는 Line Pass 후보여야 한다.");
+            Test.Expect(!LineMask.Contains(EMeshPass::Opaque), "Opaque Material이어도 LineList는 Triangle PSO인 Opaque Pass 후보가 아니어야 한다.");
         });
 
     Runner.Add(

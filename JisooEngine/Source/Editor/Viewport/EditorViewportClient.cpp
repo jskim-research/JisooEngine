@@ -65,3 +65,24 @@ void FEditorViewportClient::ProcessInput(const FInputFrame& InputFrame, float De
     const float Scale = Distance / std::sqrt(LengthSquared);
     SetCameraPosition(GetCameraPosition() + MovementDirection * Scale);
 }
+
+void FEditorViewportClient::SetGridVisible(bool bInGridVisible) noexcept
+{
+    bGridVisible = bInGridVisible;
+}
+
+bool FEditorViewportClient::IsGridVisible() const noexcept
+{
+    return bGridVisible;
+}
+
+void FEditorViewportClient::AddDynamicMeshBatches(FSceneViewFamily& ViewFamily)
+{
+    if (!bGridVisible)
+    {
+        return;
+    }
+
+    BuildEditorGridLines(GridSettings, GetCameraPosition(), GridLines);
+    AppendEditorGridMeshBatches(GridLines, GetDefaultEditorGridColors(), ViewFamily.DynamicMeshBatches);
+}

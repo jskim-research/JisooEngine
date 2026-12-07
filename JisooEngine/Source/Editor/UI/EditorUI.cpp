@@ -2,6 +2,7 @@
 
 #include "Editor/UI/ViewportPanel.h"
 #include "Editor/UI/WorldOutlinerPanel.h"
+#include "Editor/Viewport/EditorViewportClient.h"
 #include "Runtime/Engine/Viewport/Viewport.h"
 #include "Runtime/Input/InputTypes.h"
 #include "Runtime/Render/Renderer.h"
@@ -370,6 +371,18 @@ void FEditorUI::BuildMainMenu()
     if (!ImGui::BeginMainMenuBar())
     {
         return;
+    }
+
+    // E20에서 Viewport 툴바로 옮길 때까지 활성 Viewport의 Grid 표시를 여기서 켜고 끈다.
+    if (ImGui::BeginMenu("View"))
+    {
+        FEditorViewportClient* ActiveClient = ViewportPanel->GetActiveViewportClient();
+        const bool bGridVisible = ActiveClient != nullptr && ActiveClient->IsGridVisible();
+        if (ImGui::MenuItem("Grid", nullptr, bGridVisible, ActiveClient != nullptr))
+        {
+            ActiveClient->SetGridVisible(!bGridVisible);
+        }
+        ImGui::EndMenu();
     }
 
     if (ImGui::BeginMenu("Window"))

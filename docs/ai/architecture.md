@@ -245,21 +245,23 @@ Editor 실행의 현재 소유권과 프레임 흐름은 다음과 같다.
 
 ```text
 FEditorEngine
-└─ FEditorUI
+├─ FEditorContext ─ FEditorSelection
+└─ FEditorUI (FEditorContext 참조)
    ├─ FViewportPanel
    │  └─ FEditorViewportLayout
    │     └─ Slot[0] ─ FViewport ─ FEditorViewportClient
-   └─ FWorldOutlinerPanel
+   └─ FWorldOutlinerPanel (FEditorContext 참조)
 
 InputFrame → ImGui Panel 구성·Region 수집 → Input Route → World Tick
            → off-screen Viewport 렌더 → Main Target ImGui 합성 → Present
 ```
 
 - `FEditorUI`는 Editor 전용 ImGui Context와 DX12 Backend, DockSpace와 구체 Panel 구성을 소유한다. Game 실행 타깃은 ImGui 소스와 Editor UI를 링크하지 않는다.
+- `FEditorContext`(`Editor/Engine`)는 에디터 전체가 공유하는 상태만 담고 `FEditorEngine`이 소유한다. UI와 Panel은 참조로 받는다. 지금은 단일 선택 `FEditorSelection`뿐이며 `TWeakObjectPtr<AActor>`라 파괴된 Actor는 빈 선택으로 읽힌다. 선택은 Panel을 닫아도 유지된다.
 - `FViewportPanel`은 `FEditorViewportLayout`을 소유한다. Panel이 보이는 프레임만 Layout의 Viewport를 렌더 목록에 노출하며, 닫으면 Layout·Viewport와 Renderer Target을 해제하고 다시 열 때 기본 상태로 생성한다. Camera(이동 속도 포함)·ViewMode·Layout 상태 복원은 아직 구현하지 않는다. Panel 위쪽의 최소 툴바 줄은 카메라 속도만 표시·조절하며, Image와 입력 Region은 그 아래 남은 영역만 사용한다.
 - Renderer는 off-screen Color Target의 Resource·RTV·SRV, Depth Resource·DSV와 재사용 가능한 Target Slot을 소유한다. Panel은 Handle과 ImGui Texture ID로 사용하는 GPU Descriptor 값만 조회한다. Panel 표시 영역이 연속 변경되는 동안에는 기존 Target을 새 사각형에 스케일해 표시하고, 크기가 안정화된 뒤에만 GPU 완료를 기다려 Target과 Viewport 출력 크기를 한 번 갱신한다.
 - Scene Viewport 렌더 뒤 `EndFrame`이 Color Target을 `PIXEL_SHADER_RESOURCE`로 전환하고 Main SwapChain Target에 ImGui DrawData를 최종 Overlay로 기록한 뒤 한 번만 Present한다. ImGui Overlay는 Renderer의 Shader-visible SRV Heap을 명시적으로 연결한다.
-- 최초 수직 구현은 Single Viewport와 World Outliner의 Actor 검색·Panel 내부 선택까지만 포함한다. 실제 2·4분할 활성화, Grid·Gizmo, 공용 Selection System과 Wireframe·Depth·WorldNormal Pass는 아직 포함하지 않는다. ImGui Overlay는 Main Target에 DSV 없이 기록한다.
+- 최초 수직 구현은 Single Viewport와 World Outliner의 Actor 검색·단일 선택까지만 포함한다. 실제 2·4분할 활성화, Grid·Gizmo, 다중 선택과 Wireframe·Depth·WorldNormal Pass는 아직 포함하지 않는다. ImGui Overlay는 Main Target에 DSV 없이 기록한다.
 
 ## 코드 배치 기준
 

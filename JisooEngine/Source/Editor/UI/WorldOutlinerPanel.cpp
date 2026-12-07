@@ -1,5 +1,6 @@
 #include "Editor/UI/WorldOutlinerPanel.h"
 
+#include "Editor/Engine/EditorContext.h"
 #include "Editor/UI/WorldOutlinerActions.h"
 #include "Runtime/Engine/Actor.h"
 #include "Runtime/Engine/World.h"
@@ -31,6 +32,11 @@ bool ContainsCaseInsensitive(std::string_view Text, std::string_view Search)
                 std::tolower(static_cast<unsigned char>(Right));
         }) != Text.end();
 }
+}
+
+FWorldOutlinerPanel::FWorldOutlinerPanel(FEditorContext& InContext)
+    : Context(InContext)
+{
 }
 
 void FWorldOutlinerPanel::Draw(UWorld& World)
@@ -68,9 +74,9 @@ void FWorldOutlinerPanel::Draw(UWorld& World)
             const char* Label = Actor->GetName().empty()
                 ? "<Unnamed Actor>"
                 : Actor->GetName().c_str();
-            if (ImGui::Selectable(Label, SelectedActor == TWeakObjectPtr<AActor>(Actor)))
+            if (ImGui::Selectable(Label, Context.Selection.IsSelected(Actor)))
             {
-                SelectedActor = Actor;
+                Context.Selection.Select(Actor);
             }
             ImGui::PopID();
             ImGui::PopID();
@@ -103,16 +109,16 @@ void FWorldOutlinerPanel::DrawSpawnControls(UWorld& World)
             Color);
         if (Spawned != nullptr)
         {
-            SelectedActor = Spawned;
+            Context.Selection.Select(Spawned);
         }
     }
 
     ImGui::SameLine();
-    ImGui::BeginDisabled(SelectedActor.Get() == nullptr);
+    ImGui::BeginDisabled(Context.Selection.GetSelectedActor() == nullptr);
     if (ImGui::Button("Destroy Selected"))
     {
-        WorldOutlinerActions::DestroyActor(&World, SelectedActor.Get());
-        SelectedActor.Reset();
+        WorldOutlinerActions::DestroyActor(&World, Context.Selection.GetSelectedActor());
+        Context.Selection.Clear();
     }
     ImGui::EndDisabled();
 }
@@ -135,5 +141,4 @@ bool FWorldOutlinerPanel::IsOpen() const noexcept
 void FWorldOutlinerPanel::ResetState()
 {
     SearchText.fill('\0');
-    SelectedActor.Reset();
 }

@@ -20,6 +20,8 @@ public:
 private:
     void ResetState();
     void DrawSpawnControls(UWorld& World);
+    /** Delete·Ctrl+D 단축키를 처리한다. 글자 입력 중에는 무시한다. */
+    void HandleShortcuts(UWorld& World);
 
     FEditorContext& Context;
     std::array<char, 128> SearchText{};

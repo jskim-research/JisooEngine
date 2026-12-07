@@ -2,6 +2,7 @@
 
 #include "Runtime/CoreUObject/ObjectGlobals.h"
 #include "Runtime/Engine/Actor.h"
+#include "Runtime/Engine/Components/PrimitiveComponent.h"
 #include "Runtime/Engine/Components/TriangleComponent.h"
 #include "Runtime/Engine/World.h"
 
@@ -49,5 +50,81 @@ AActor* SpawnTriangleActor(
 bool DestroyActor(UWorld* World, AActor* Actor)
 {
     return IsValid(World) && World->DestroyActor(Actor);
+}
+
+AActor* DuplicateActor(UWorld* World, const AActor* Source)
+{
+    if (!IsValid(World) || Source == nullptr)
+    {
+        return nullptr;
+    }
+
+    const UTriangleComponent* SourceTriangle = Source->GetComponentByClass<UTriangleComponent>();
+    if (SourceTriangle == nullptr)
+    {
+        return nullptr;
+    }
+
+    const FTransform Transform = SourceTriangle->GetRelativeTransform();
+    const FLinearColor Color = SourceTriangle->GetColor();
+    AActor* Copy = SpawnTriangleActor(World, Source->GetName() + "_Copy", Transform.Translation, Color);
+    if (Copy == nullptr)
+    {
+        return nullptr;
+    }
+
+    // Spawn은 위치만 적용하므로 회전·스케일은 별도로 복사한다.
+    Copy->GetComponentByClass<UTriangleComponent>()->SetRelativeTransform(Transform);
+    return Copy;
+}
+
+bool SetActorVisible(AActor* Actor, bool bVisible)
+{
+    if (Actor == nullptr)
+    {
+        return false;
+    }
+
+    bool bChanged = false;
+    for (UActorComponent* Component : Actor->GetComponents())
+    {
+        if (UPrimitiveComponent* Primitive = Cast<UPrimitiveComponent>(Component))
+        {
+            Primitive->SetVisibility(bVisible);
+            bChanged = true;
+        }
+    }
+    return bChanged;
+}
+
+bool IsActorVisible(const AActor* Actor)
+{
+    if (Actor == nullptr)
+    {
+        return false;
+    }
+
+    for (UActorComponent* Component : Actor->GetComponents())
+    {
+        const UPrimitiveComponent* Primitive = Cast<UPrimitiveComponent>(Component);
+        if (Primitive != nullptr && Primitive->IsVisible())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+EShortcutAction ResolveShortcut(bool bDeletePressed, bool bCtrlDPressed, bool bTextInputActive)
+{
+    if (bTextInputActive)
+    {
+        return EShortcutAction::None;
+    }
+    if (bDeletePressed)
+    {
+        return EShortcutAction::Delete;
+    }
+    return bCtrlDPressed ? EShortcutAction::Duplicate : EShortcutAction::None;
 }
 }

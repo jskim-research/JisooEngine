@@ -30,7 +30,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 31 |
+| 미진행 | 33 |
 | 진행중 | 0 |
 | 완료 | 5 |
 
@@ -41,7 +41,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 완료 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
-| T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 |
+| T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 (화면 가림 수동 확인은 T27 완료 후 재검증) |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
 | T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 미진행 |
 | T09 | B 렌더링 | `FLinearColor` 색 공간 | - | S | - | 완료 |
@@ -62,6 +62,8 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T24 | E 진단·실행 | 패키징·exe·PDB 보존 | T16 | M | - | 미진행 |
 | T25 | C 장면 | GC와 강한 참조 `TObjectPtr` | T03, T14 | L | 승인·결정 | 미진행 |
 | T26 | E 진단·실행 | Frame 표시(FPS·프레임 시간) | T02 | S~M | - | 미진행 |
+| T27 | C 장면 | 에디터 Actor 생성·삭제 UI | - | M | - | 미진행 |
+| T28 | C 장면 | 이동·회전·스케일 기즈모 | T01, T27 | M~L | - | 미진행 |
 | V1 | F 수직 검증 | 충돌 질의 검증 | T20, T21 | S | - | 미진행 |
 | V2 | F 수직 검증 | 기본 이동 | T20, T21 | M | - | 미진행 |
 | V3 | F 수직 검증 | 벽 한 면 | T20, T21 | M | - | 미진행 |
@@ -82,6 +84,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
                                ├─ T10 StaticMesh ─ T11 Material/Texture ─ T12 라이팅 ─ (T13 그림자)
 [C 장면·속성]  T14 Property ─ T15 직렬화/Asset ─ T16 Level/저장·로드 ─ T17 편집↔플레이 월드
                T03 + T14 ─ T25 GC·TObjectPtr
+               T27 Actor 생성·삭제 ─ T28 기즈모 (T01 필요, T16 이전에 장면을 구성하는 수단)
 [D 충돌·이동]  T18 충돌 라이브러리 결정 ─ T19 Collision Component ─ T20 Raycast/Sweep ─ T21 이동·카메라
 [E 진단·배포]  T22 Debug Draw ─ T23 GPU 진단 / T24 패키징·보존 / T02 ─ T26 Frame 표시
 [F 수직 검증]  V1~V6 ─ D1 채택 결정 ─ G1~G3 (채택 후)
@@ -140,7 +143,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 ## B. 렌더링
 
 ### T06 Depth Target과 깊이 렌더링
-- 상태: 완료 (수동 확인 대기: 겹친 삼각형의 화면 가림, 실행 중 Debug Layer 메시지 없음)
+- 상태: 완료 (수동 확인 대기: 겹친 삼각형의 화면 가림, 실행 중 Debug Layer 메시지 없음. 가림 확인은 T27 완료 후 Actor 두 개(색이 다른 삼각형, 깊이가 다른 위치)를 만들어 재검증한다)
 - 목표: Viewport RenderTarget에 Depth를 추가해 겹친 메시의 가림이 올바르게 렌더되게 한다.
 - 선행: 없음
 - 변경 범위: `Runtime/Render/Target`, `Runtime/Render/D3D12`, `Runtime/Render/Mesh`(Opaque PSO Depth 상태), `Renderer.cpp`, 리사이즈 경로
@@ -229,6 +232,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 변경 범위: `Runtime/Engine`(World/Level), Editor 저장·열기 메뉴, 샘플 장면 파일
 - 완료 조건: 샘플 장면 저장 → 재시작 → 로드 시 Actor 수·Transform 동일(테스트). Game 시작 시 장면 연결(임시 `RenderValidationTriangle` 제거). Level 도입 시 근거를 설명하고 승인받음.
 - 크기: L
+- 비고: 에디터에서 Actor를 배치하는 수단은 T27(생성·삭제)과 T28(기즈모)이다. T16은 T27·T28로 배치한 Actor 집합을 저장·로드한다. 저장·로드 테스트는 코드로 만든 Actor로도 가능해 선행 칸에는 넣지 않았다.
 
 ### T17 World Context와 편집 ↔ 플레이 전환
 - 상태: 미진행
@@ -246,6 +250,25 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 변경 범위: `Runtime/CoreUObject`(GC, `TObjectPtr`, Root Set), `Runtime/Engine`의 소유 관계, 결정 문서(`docs/ai/decisions/`), 테스트
 - 완료 조건: 도달성 테스트 통과(Root Set에서 닿지 않는 객체는 수집되고 강한 참조로 닿는 객체는 유지됨). 기존 테스트 통과. Owner·부착 관계의 강/약 결정과 수동 연쇄 파괴와의 역할이 결정 문서에 기록됨.
 - 크기: L
+
+### T27 에디터 Actor 생성·삭제 UI
+- 상태: 미진행
+- 목표: World Outliner에서 Actor를 생성·삭제하고 생성한 Actor의 위치를 지정할 수 있다. 초기에는 `UTriangleComponent` Actor만 만들고, T10 이후 Static Mesh를 추가한다. T06 가림 재검증에 쓸 색이 다른 삼각형을 만들 수 있어야 한다.
+- 선행: 없음
+- 변경 범위: `JisooEngine/Source/Editor/UI`(World Outliner Panel), Editor가 World에 Actor를 Spawn·Destroy하는 경로(`Runtime/Engine` 공개 API가 필요하면 최소로), 삼각형 색 지정(Component 속성 또는 생성 시 색 인자. 새 추상화는 만들지 않는다), 테스트
+- 완료 조건: Outliner에서 Actor를 생성하면 World와 Render Scene Proxy가 생기고 삭제하면 제거된다(`RenderScene.ActorDestroyRemovesProxy`류 테스트 재사용 가능). 생성·삭제 로직은 UI와 분리된 함수로 단위 테스트. `BuildAll.bat Debug`·`Release`와 `RunTests.bat` 통과. 수동 확인: Editor에서 색이 다른 삼각형을 둘 이상 만들어 화면에 보이는지, 이어서 깊이가 다른 위치로 겹쳐 T06 가림을 재검증.
+- 크기: M
+- 구분: 새 UI Panel 기능만 추가하고 새 모듈·타깃·계층이 없어 승인 불필요로 판단했다. 공개 API 추가가 필요하면 그 시점에 승인받는다.
+
+### T28 이동·회전·스케일 기즈모
+- 상태: 미진행
+- 목표: Viewport에서 선택한 Actor를 기즈모로 이동·회전·스케일한다.
+- 선행: T01, T27
+- 변경 범위: `Editor/Viewport`, `Editor/UI`(기즈모 입력·그리기). 그리기는 ImGui 오버레이로 하면 T22의 Line Pass에 의존하지 않는다(기본 방침, 구현 때 확정). Line 렌더가 필요해지면 T22와 중복 여부를 확인한 뒤 선행을 조정한다.
+- 회전 규칙: 회전은 Quaternion으로 저장·합성하고 Rotator(Euler)는 입력·표시 경계에서만 쓴다. Pitch ±90도 부근에서 Quaternion을 Rotator로 되돌린 값을 저장했다가 다시 읽어 쓰는 구조는 만들지 않는다(T01 결정 문서 참조).
+- 완료 조건: 기즈모 드래그 계산(축 투영, 이동량·회전량·스케일량)을 순수 로직으로 분리해 단위 테스트 통과. 회전 드래그가 Quaternion으로 누적되고 Pitch ±90도 근처에서도 값이 튀지 않는 테스트 통과. `BuildAll.bat Debug`·`Release`와 `RunTests.bat` 통과. 수동 확인: Editor에서 Actor를 기즈모로 이동·회전·스케일.
+- 크기: M~L
+- 구분: Editor 안의 입력 도구이며 새 모듈·타깃·계층을 만들지 않으므로 승인 불필요로 판단했다. 기즈모를 위한 새 렌더 경로나 추상화가 필요해지면 그때 승인받는다.
 
 ## D. 충돌·이동
 

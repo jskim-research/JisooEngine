@@ -26,6 +26,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 | Engine·Editor·Game 빌드 타깃을 분리한다 | 의존 방향을 지키기 위해 | [결정](docs/ai/decisions/Engine·Editor·Game%20빌드%20타깃%20분리%20결정.md) |
 | Euler는 Roll→Pitch→Yaw, 저장·합성은 Quaternion, SIMD는 미도입 | 언리얼과 같은 계열이며 카메라 규칙과 일치하고, 병목 근거가 아직 없어서 | [결정](docs/ai/decisions/Euler%20회전%20합성%20순서와%20SIMD%20사용%20결정.md) |
 | 색은 Linear로 계산하고 최종 출력에서만 sRGB로 인코딩한다 | 조명·혼합을 올바른 공간에서 하고 ImGui와 BackBuffer 포맷을 공유하기 위해 | [아키텍처](docs/ai/architecture.md) |
+| 충돌은 Jolt Physics를 질의 전용으로 채택한다 | 벽 주행 검증에서 충돌 정확도를 검증된 라이브러리에 맡기고 이동 제어에 집중하기 위해 | [결정](docs/ai/decisions/충돌%20라이브러리와%20충돌체%20형태%20결정.md) |
 | 코드 주석은 Epic 방식의 한글로 쓴다 | 코드로 알기 어려운 의도·계약만 남기고 빠르게 학습하기 위해 | [결정](docs/ai/decisions/Epic%20Games%20방식%20한글%20코드%20주석%20결정.md) |
 
 ## 남은 문제 (임시 구현)

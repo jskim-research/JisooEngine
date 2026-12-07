@@ -30,9 +30,9 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 32 |
+| 미진행 | 31 |
 | 진행중 | 0 |
-| 완료 | 4 |
+| 완료 | 5 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
@@ -44,7 +44,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
 | T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 미진행 |
-| T09 | B 렌더링 | `FLinearColor` 색 공간 | - | S | - | 미진행 |
+| T09 | B 렌더링 | `FLinearColor` 색 공간 | - | S | - | 완료 |
 | T10 | B 렌더링 | Static Mesh·영구 GPU Buffer | T05, T06, T07 | L | 결정·승인 | 미진행 |
 | T11 | B 렌더링 | 최소 Material·Texture | T09, T10 | L | - | 미진행 |
 | T12 | B 렌더링 | Ambient + Directional 라이팅 | T11 | M | - | 미진행 |
@@ -164,7 +164,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 크기: M
 
 ### T09 `FLinearColor` 색 공간 계약
-- 상태: 미진행
+- 상태: 완료 (수동 확인 대기: 회색 0.5 입력의 화면 밝기)
 - 목표: 입력 색의 sRGB/Linear 구분을 API 경계에서 명시하고 최종 출력에서만 sRGB 변환한다.
 - 선행: 없음
 - 변경 범위: `Runtime/Core/Math`(색 타입), SwapChain·RenderTarget 포맷 설정, 셰이더 출력

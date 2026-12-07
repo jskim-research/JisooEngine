@@ -201,6 +201,17 @@ FWindowsWindow::WndProc
 - Engine Tick은 입력 프레임 확정 뒤 `RouteCurrentInput()`에서 Route Context 생성과 `FInputRouter` 호출을 한 단계로 수행한다. Editor의 Context 생성은 먼저 Panel을 구성하며, `FViewportPanel`은 ImGui Image Item의 배치·Hover를 프레임 한정 `FViewportInputRegion`으로 보고한다. `FEditorViewportInputRouting`은 Region, Pointer Button과 지속 Capture를 값 기반으로 조합해 Click된 Viewport를 Active 대상으로 보고하고 Capture 또는 Hover 대상을 Pointer Target으로, Active Viewport를 Keyboard Target으로 선택한다.
 - `FInputRouter`는 선택된 Region의 Window 좌표 원점과 RenderTarget 배율을 Pointer 위치·Delta에 적용해 `FViewportClient`에는 Viewport pixel 좌표를 전달한다. Text 입력은 UTF-16 code unit 목록으로 한 Tick만 보관하며 Editor UI의 `InputText`에 공급한다.
 
+## 색 공간 계약
+
+엔진 내부 색 계산은 Linear 공간에서 하고, sRGB 인코딩은 최종 출력 한 곳에서만 적용한다.
+
+- `FLinearColor`는 Linear 값이다. 생성자는 값을 변환하지 않으며, sRGB로 작성된 색(아티스트 입력·UI·파일)은 `FLinearColor::FromSRGB`로 API 경계에서 변환해 넣는다. Alpha는 변환하지 않는다.
+- `FMeshMaterialData::BaseColor`와 `FMeshDrawConstants::BaseColor`는 Linear이며 상수 버퍼로 그대로 전달된다.
+- 변환 위치는 `DefaultMesh.hlsl`의 `PSMain` 출력(Linear -> sRGB)뿐이다.
+- SwapChain BackBuffer, off-screen Color Target과 Mesh PSO의 RTV는 모두 `R8G8B8A8_UNORM`이며 sRGB 인코딩된 값을 저장한다. `_SRGB` RTV를 쓰지 않은 이유는 같은 BackBuffer RTV에 그리는 ImGui가 이미 sRGB 값으로 색을 작성하고 PSO 포맷이 RTV 포맷과 같아야 해서, `_SRGB`로 바꾸면 UI에서 이중 변환이 생기기 때문이다.
+- off-screen Target을 ImGui가 UNORM SRV로 샘플링해 BackBuffer에 그리므로 값은 변환 없이 통과한다.
+- 알려진 한계: 인코딩된 값이 타깃에 저장되므로 Alpha Blend가 생기면 혼합이 sRGB 공간에서 일어난다. Blend·Texture 도입 시 재검토한다([재검토 목록](implementation-revisit-list.md)).
+
 ## Viewport와 View 렌더 요청
 
 Viewport 출력 표면, 사용 정책과 프레임 로컬 렌더 데이터를 분리한다.

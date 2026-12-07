@@ -24,6 +24,7 @@ struct FMeshVertex
 struct FMeshMaterialData
 {
     EMeshBlendMode BlendMode = EMeshBlendMode::Opaque;
+    /** Linear 공간의 기본 색. sRGB로 작성한 색은 FLinearColor::FromSRGB로 변환해 넣는다. */
     FLinearColor BaseColor{1.0f, 1.0f, 1.0f, 1.0f};
 };
 

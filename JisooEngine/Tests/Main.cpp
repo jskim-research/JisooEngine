@@ -4,6 +4,7 @@
 #include <string_view>
 
 void RegisterMathTests(FTestRunner& Runner);
+void RegisterColorTests(FTestRunner& Runner);
 void RegisterCoreUObjectTests(FTestRunner& Runner);
 void RegisterEngineLifecycleTests(FTestRunner& Runner);
 void RegisterSceneComponentTests(FTestRunner& Runner);
@@ -28,6 +29,7 @@ int main(int ArgumentCount, char* Arguments[])
 
     FTestRunner Runner;
     RegisterMathTests(Runner);
+    RegisterColorTests(Runner);
     RegisterCoreUObjectTests(Runner);
     RegisterEngineLifecycleTests(Runner);
     RegisterSceneComponentTests(Runner);

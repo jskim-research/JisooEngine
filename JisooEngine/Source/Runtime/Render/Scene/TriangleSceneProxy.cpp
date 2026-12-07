@@ -8,7 +8,8 @@ FTriangleSceneProxy::FTriangleSceneProxy(const FPrimitiveSceneDescription& Descr
         FMeshVertex{{0.0f, 0.0f, 50.0f}}}
 {
     Material.BlendMode = EMeshBlendMode::Opaque;
-    Material.BaseColor = {0.95f, 0.25f, 0.12f, 1.0f};
+    // 기존에 보이던 색을 유지하도록 sRGB로 작성한 색을 Linear로 변환해 넣는다.
+    Material.BaseColor = FLinearColor::FromSRGB(0.95f, 0.25f, 0.12f);
 }
 
 void FTriangleSceneProxy::GatherMeshBatches(FMeshBatchCollector& Collector) const

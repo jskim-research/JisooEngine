@@ -10,7 +10,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - Game Scene / Render Scene 분리(FScene, Proxy, Handle)
 - 메시 제출 경로(MeshBatch → Pass → DrawCommand)로 삼각형 렌더
 - Main·off-screen Target마다 Depth를 두고 Opaque Pass가 Depth Test·Write로 가림 처리(T06)
-- Editor: 뷰포트 최대 4칸, 입력 라우팅, 비행 카메라, ImGui UI
+- Editor: 뷰포트 최대 4칸, 입력 라우팅, 비행 카메라, ImGui UI, World Outliner에서 색·위치를 지정한 삼각형 Actor 생성·삭제(T27)
 - 프레임 제어: VSync + 고해상도 Waitable Timer 상한, Delta 상한 0.1초(`FFrameTimer`)
 - 색 공간 계약: `FLinearColor`는 Linear, sRGB 입력은 `FromSRGB`, sRGB 인코딩은 셰이더 최종 출력에서만([아키텍처](docs/ai/architecture.md))
 

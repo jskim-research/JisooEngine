@@ -37,6 +37,9 @@ protected:
     virtual std::unique_ptr<FPrimitiveSceneProxy> CreateSceneProxy() const;
     [[nodiscard]] FPrimitiveSceneDescription BuildSceneDescription() const;
 
+    /** 등록된 Proxy를 현재 Component 상태로 다시 만들어 교체한다. 미등록 상태에서는 아무것도 하지 않는다. */
+    void RecreateSceneProxy();
+
     void OnRegister() override;
     void OnUnregister() override;
     void OnTransformChanged() override;

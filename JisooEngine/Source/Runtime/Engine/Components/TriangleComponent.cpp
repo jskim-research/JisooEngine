@@ -10,7 +10,18 @@ UTriangleComponent::UTriangleComponent(const FObjectInitializer& ObjectInitializ
 
 UTriangleComponent::~UTriangleComponent() = default;
 
+const FLinearColor& UTriangleComponent::GetColor() const
+{
+    return Color;
+}
+
+void UTriangleComponent::SetColor(const FLinearColor& InColor)
+{
+    Color = InColor;
+    RecreateSceneProxy();
+}
+
 std::unique_ptr<FPrimitiveSceneProxy> UTriangleComponent::CreateSceneProxy() const
 {
-    return std::make_unique<FTriangleSceneProxy>(BuildSceneDescription());
+    return std::make_unique<FTriangleSceneProxy>(BuildSceneDescription(), Color);
 }

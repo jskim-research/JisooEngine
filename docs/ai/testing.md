@@ -137,6 +137,28 @@ Depth 관련 세 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12I
 | `FrameTimer.NonMonotonicTimeNeverProducesNegativeDelta` | 시각이 거꾸로 입력돼도 Delta가 음수가 되어 시뮬레이션이 역행하지 않도록 보장하기 위해 |
 | `FrameTimer.RemainingTimeUntilNextFrame` | deadline까지 남은 시간만 대기하고 간격을 넘겼거나 제한이 없으면 대기하지 않는지 확인하기 위해 |
 
+## WorldOutlinerActions
+
+World Outliner가 호출하는 Actor 생성·삭제 함수(`Editor/UI/WorldOutlinerActions`)를 ImGui 없이 검증한다. 버튼·입력 위젯 자체는 자동 테스트하지 않는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `WorldOutlinerActions.SpawnCreatesActorProxyLocationAndColor` | 생성한 Actor가 World와 Render Scene Proxy에 나타나고 지정한 위치·색이 MeshBatch까지 전달되는지 확인하기 위해 |
+| `WorldOutlinerActions.TwoTrianglesKeepIndependentColorAndDepth` | 색·깊이가 다른 삼각형 둘이 서로의 색·위치를 덮어쓰지 않는지 확인해 T06 가림 수동 확인의 전제를 보장하기 위해 |
+| `WorldOutlinerActions.DestroyRemovesActorAndProxy` | 삭제가 해당 Actor와 Proxy만 제거하고 중복·null 삭제는 실패하는지 확인하기 위해 |
+| `WorldOutlinerActions.SetColorAfterRegistrationReplacesProxy` | 등록된 Component의 색 변경이 Proxy 재생성으로 반영되고 Proxy가 중복되지 않으며 위치가 유지되는지 확인하기 위해 |
+| `WorldOutlinerActions.InvalidWorldFails` | World가 없는 호출이 크래시 없이 실패하는지 확인하기 위해 |
+
+### 수동 확인: T06 가림 재검증 (자동화하지 않음)
+
+Depth 결과는 실제 화면 픽셀로만 확인할 수 있어 사람이 본다. `JisooGame\RunEditor.bat`로 실행한다.
+
+1. World Outliner의 Location을 `(200, 0, 0)`, Color를 빨강으로 두고 `Spawn Triangle`을 누른다(가까운 쪽).
+2. Location을 `(400, 0, 0)`, Color를 파랑으로 바꿔 `Spawn Triangle`을 누른다(먼 쪽). 기본 주황 삼각형은 `(300, 0, 0)`에 있다.
+3. 카메라를 +X 방향(삼각형 평면 정면)에서 보이게 하고, 세 삼각형이 겹쳐 보일 때 X가 작은 쪽(카메라에 가까운 쪽)이 항상 앞에 보이는지 확인한다. 생성 순서(빨강→파랑)와 무관하게 빨강이 파랑을 가려야 한다.
+4. 생성 순서를 바꿔 반복한다. 두 Actor를 `Destroy Selected`로 지우고 먼 쪽(파랑, X=400)을 먼저, 가까운 쪽(빨강, X=200)을 나중에 만든다. 결과가 같아야 한다.
+5. 삭제 확인: 목록에서 Actor를 선택하고 `Destroy Selected`를 누르면 목록과 화면에서 사라진다.
+
 ## Input
 
 플랫폼 이벤트의 프레임 상태화와 Keyboard·Pointer 입력 대상 분리 계약을 검증한다.

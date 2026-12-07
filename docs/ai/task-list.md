@@ -30,13 +30,13 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 35 |
-| 진행중 | 0 |
+| 미진행 | 34 |
+| 진행중 | 1 |
 | 완료 | 0 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
-| T01 | A 기반 | Math 규칙 확정(Quaternion·역행렬·Euler) | - | M | 결정 | 미진행 |
+| T01 | A 기반 | Math 규칙 확정(Quaternion·역행렬·Euler) | - | M | 결정 | 진행중 |
 | T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 미진행 |
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 미진행 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
@@ -93,7 +93,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 ## A. 기반 정리
 
 ### T01 Math 규칙 확정: Quaternion·역행렬·Euler 순서 — **결정 필요**
-- 상태: 미진행
+- 상태: 진행중 (Quaternion·역행렬·Rotator 변환·테스트 구현됨. Euler 순서·SIMD는 사용자 결정 대기: [결정 문서](decisions/Euler%20회전%20합성%20순서와%20SIMD%20사용%20결정.md))
 - 목표: 회전·변환 수학을 확정해 이후 이동·충돌·카메라가 같은 규칙을 쓰게 한다.
 - 선행: 없음
 - 변경 범위: `JisooEngine/Source/Runtime/Core/Math`, `docs/ai/coordinate-system.md`, `docs/ai/decisions/`(Euler 합성 순서 결정 문서 신규), `JisooEngine/Tests/` 수학 테스트

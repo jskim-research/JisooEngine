@@ -13,10 +13,10 @@
 
 ## 요약
 
-- Task 20개: 완료 1(E00), 미진행 19.
-- 영역: A 편집 기반 2, B 배치·변환 6(E00 포함), C 화면 5, D Outliner·Component 5, E Play·장면 2.
+- Task 21개: 완료 1(E00), 진행중 4(E01·E08·E10·E12), 미진행 16.
+- 영역: A 편집 기반 2, B 배치·변환 6(E00 포함), C 화면 6, D Outliner·Component 5, E Play·장면 2.
 - **물체를 움직여 보는 가장 짧은 길:** E01 Selection → E03 Details Transform. 그다음 E04 클릭 선택 → E05 이동 기즈모.
-- 결정 필요: E02, E04, E05, E08, E16. 승인 필요: E01, E02, E05, E14.
+- 결정 필요: E02, E04, E05, E16. 승인 필요: E02, E05, E14. (E01·E08은 2026-12-07 승인)
 - 첫 병렬 후보: E01, E08, E10(휠 속도만), E12.
 
 ### 모든 Task의 공통 완료 조건
@@ -37,25 +37,25 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 19 |
-| 진행중 | 0 |
+| 미진행 | 16 |
+| 진행중 | 4 |
 | 완료 | 1 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | E00 | B 배치·변환 | Actor 생성·삭제 UI (구 T27) | - | M | - | 완료 (수동 확인 대기) |
-| E01 | A 편집 기반 | 에디터 Context와 공용 Selection | - | S~M | 승인 | 미진행 |
+| E01 | A 편집 기반 | 에디터 Context와 공용 Selection | - | S~M | 승인 완료 | 진행중 |
 | E02 | A 편집 기반 | Undo·Redo | E01 | L | 결정·승인 | 미진행 |
 | E03 | B 배치·변환 | Details 패널 Transform 편집 | E01, T01 | M | - | 미진행 |
 | E04 | B 배치·변환 | Viewport 클릭 선택(피킹) | E01, T01 | M | 결정 | 미진행 |
 | E05 | B 배치·변환 | 이동 기즈모, 로컬·월드 전환 (구 T28 일부) | E01, T01 | M~L | 결정·승인 | 미진행 |
 | E06 | B 배치·변환 | 회전·스케일 기즈모 (구 T28 일부) | E05 | M | - | 미진행 |
 | E07 | B 배치·변환 | 이동·회전·스케일 스냅 | E06 | S | - | 미진행 |
-| E08 | C 화면 | Grid와 축 표시 | - | S~M | 결정 | 미진행 |
+| E08 | C 화면 | Grid와 축 표시 (Line Pass) | - | M | 승인 완료 | 진행중 |
 | E09 | C 화면 | 선택 하이라이트 | E01, E08 | S | - | 미진행 |
-| E10 | C 화면 | 카메라 보강(속도 조절, F 포커스) | F 포커스만 E01 | S | - | 미진행 |
+| E10 | C 화면 | 카메라 보강(속도 조절·최소 툴바, F 포커스) | F 포커스만 E01 | S~M | - | 진행중 |
 | E11 | C 화면 | Viewport 2·4분할 | - | M~L | - | 미진행 |
-| E12 | C 화면 | Frame 표시 (구 T26) | T02 | S~M | - | 미진행 |
+| E12 | C 화면 | Frame 표시 (구 T26) | T02 | S~M | - | 진행중 |
 | E13 | D Outliner·Component | 삭제·복제 단축키, 가시성 토글 | E01 | S~M | - | 미진행 |
 | E14 | D Outliner·Component | 이름 변경, 계층 표시 | E01 | M | 승인 | 미진행 |
 | E15 | D Outliner·Component | Component 목록·추가·삭제 | E01 | M | - | 미진행 |
@@ -63,6 +63,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | E17 | D Outliner·Component | 다중 선택 | E01, E05 | M | - | 미진행 |
 | E18 | E Play·장면 | Play/Stop 버튼과 상태 표시 (구 T17 UI) | E01, T17 | S~M | - | 미진행 |
 | E19 | E Play·장면 | 장면 저장·열기 메뉴 (구 T16 UI) | T16 | S~M | - | 미진행 |
+| E20 | C 화면 | Viewport 툴바 나머지 항목 | E10 | S~M | - | 미진행 |
 
 ## 의존 순서 한눈에 보기
 
@@ -77,6 +78,7 @@ E01 Selection ─┬─ E02 Undo·Redo
                ├─ E13 단축키·가시성 / E14 이름·계층
                └─ E09 하이라이트 (E08 필요)
 E08 Grid / E10 카메라 / E11 분할 / E12 Frame      (Selection 없이 가능)
+E10 ─ E20 툴바 나머지 (각 항목은 해당 기능 Task 뒤)
 T17 ─ E18 Play/Stop (E01도 필요)          T16 ─ E19 저장·열기
 ```
 
@@ -97,8 +99,8 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 
 ## A. 편집 기반
 
-### E01 에디터 Context와 공용 Selection — **승인 필요**
-- 상태: 미진행
+### E01 에디터 Context와 공용 Selection — **승인 완료**
+- 상태: 진행중
 - 목표: 에디터 전체가 공유하는 상태를 담는 `FEditorContext`를 만들고, 첫 항목으로 지금 World Outliner 안에만 있는 선택을 옮겨 Outliner·Details·Viewport가 함께 쓰게 한다.
 - 선행: 없음
 - 설계 방향(2026-12-07 사용자 제안): `FEditorEngine`이 `FEditorContext`를 소유하고 `FEditorUI`와 Panel·Viewport에는 참조를 넘긴다. 처음에는 Selection(작은 `FEditorSelection` 타입)만 담고, Undo(E02)·기즈모 설정(E05·E07)·Play 상태(E18)는 해당 Task에서 추가한다.
@@ -106,7 +108,7 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 - 변경 범위: `Editor/Engine`(Context 소유), `Editor/UI`(`FEditorUI`, `FWorldOutlinerPanel`), 테스트. 파일 위치는 구현 전에 함께 알린다. Runtime·Game은 바꾸지 않는다.
 - 완료 조건: 선택·해제, 파괴된 Actor의 선택이 자동으로 비는 것(`TWeakObjectPtr`)을 테스트. 수동 확인: Outliner 선택이 유지됨.
 - 크기: S~M
-- 승인 필요: 새 추상화를 추가하므로 구현 시작 전에 승인받는다. 버린 안: `FEditorUI` 멤버(UI가 아닌 코드가 UI에 의존), Outliner에 두고 조회만 열기(다른 Panel이 Outliner에 의존).
+- 승인: 2026-12-07 사용자가 병렬 진행을 지시(`FEditorContext`·`FEditorSelection` 추가 포함). 버린 안: `FEditorUI` 멤버(UI가 아닌 코드가 UI에 의존), Outliner에 두고 조회만 열기(다른 Panel이 Outliner에 의존).
 
 ### E02 Undo·Redo — **결정·승인 필요**
 - 상태: 미진행
@@ -201,22 +203,15 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 
 ## C. 화면
 
-### E08 Grid와 축 표시 — **결정 필요**
-- 상태: 미진행
-- 목표: 바닥(Z=0) Grid와 X·Y·Z 축을 Viewport에 그리고 끌 수 있다.
+### E08 Grid와 축 표시 — **승인 완료**
+- 상태: 진행중
+- 목표: 바닥(Z=0) Grid와 X·Y·Z 축을 Viewport에 그리고 끌 수 있다. 물체에 올바르게 가려진다.
 - 선행: 없음
-- 변경 범위: `Editor/Viewport` 또는 `Editor/UI`, 방안에 따라 `Runtime/Render`
-- 완료 조건: 선분 생성·카메라 뒤쪽 잘라내기 계산 테스트. 수동 확인: 카메라를 움직여도 Grid가 월드에 고정.
-- 크기: S~M
-- 결정 필요:
-
-| 방안 | 장점 | 단점 |
-|---|---|---|
-| A. ImGui 오버레이 | 빠름, 렌더러를 안 건드림 | 물체에 가려지지 않고 위에 그려짐 |
-| B. Line Pass 렌더 | Depth로 올바르게 가려짐, [T22](task-list.md) Debug Draw와 공용 | 새 Pass(승인), T07 권장 |
-| C. 바닥 평면 셰이더 | 보기 좋고 선이 균일 | Alpha Blend 도입과 색 공간 문제 확인 필요 |
-
-권장 A: 먼저 배치 기준을 얻고, T22에서 Line Pass를 만들 때 옮긴다. 가려지지 않는 것이 불편하면 처음부터 B.
+- 방식(2026-12-07 사용자 선택): Line Pass를 추가하고 Opaque 다음에 Depth Test로 그린다. Grid는 Actor로 만들지 않고 `FEditorViewportClient`가 `FSceneViewFamily`에 선 목록으로 싣는다. Opaque Pass는 LineList를 받지 않는다. [T22](task-list.md) Debug Draw가 같은 경로를 쓴다.
+- 버린 안: ImGui 오버레이(가려지지 않음), 바닥 평면 셰이더(Alpha Blend 필요).
+- 변경 범위: `Runtime/Render`, `Runtime/Engine/Viewport`, `Editor/Viewport`, `Editor/UI`(켜고 끄기), 결정 문서, 테스트
+- 완료 조건: 선분 생성과 Pass 분류(선은 Line Pass만, 삼각형은 Opaque만) 테스트. 수동 확인: 카메라를 움직여도 Grid가 월드에 고정되고 물체 뒤의 선이 가려짐.
+- 크기: M
 
 ### E09 선택 하이라이트
 - 상태: 미진행
@@ -227,12 +222,12 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 - 크기: S
 
 ### E10 카메라 보강
-- 상태: 미진행
-- 목표: 마우스 휠로 비행 속도를 바꾸고, F로 선택한 물체를 화면 가운데에 둔다.
+- 상태: 진행중
+- 목표: 우클릭 비행 중 마우스 휠로 속도를 현재 값의 10%씩 바꾸고(UE 5.8과 같은 방식), Viewport 위쪽 최소 툴바 줄에 속도를 표시·조절한다. F로 선택한 물체를 화면 가운데에 둔다.
 - 선행: 휠 속도는 없음, F 포커스는 E01
 - 변경 범위: `Editor/Viewport/EditorViewportClient.*`, 테스트
 - 완료 조건: 속도 상·하한, 포커스 카메라 위치(Bounds 크기 기준) 계산 테스트. 수동 확인: 조작감.
-- 크기: S
+- 크기: S~M
 
 ### E11 Viewport 2·4분할
 - 상태: 미진행
@@ -243,12 +238,21 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 - 크기: M~L
 
 ### E12 Frame 표시(FPS·프레임 시간) (구 T26)
-- 상태: 미진행
+- 상태: 진행중
 - 목표: Editor는 Viewport 모서리에 FPS·평균·최대 frame ms를, Game은 창 제목에 FPS를 표시한다.
 - 선행: T02
 - 변경 범위: `Editor/UI`, 프레임 시간을 읽는 최소 인터페이스(`Runtime/Engine` 또는 `Runtime/Launch`), `FWindowsWindow` 제목 갱신(`SetWindowText`), Game 실행 경로, 테스트
 - 결정: Game 표시는 사용자가 창 제목(B안)으로 확정. 버린 안은 Editor에서만 표시, Game용 텍스트 렌더링(별도 승인 필요). 제목은 풀스크린에서 보이지 않는다.
 - 완료 조건: 평균·FPS 계산(0 프레임 시간 방어, 약 0.25초 갱신 경계)과 제목 문자열 포맷 테스트. Game은 ImGui를 링크하지 않음. 수동 확인: 오버레이와 창 제목 갱신.
+- 크기: S~M
+
+### E20 Viewport 툴바 나머지 항목
+- 상태: 미진행
+- 목표: E10이 만든 툴바 줄에 뷰 모드, Grid 켜기(E08), 기즈모 모드·로컬/월드(E05·E06), 스냅(E07)을 모은다.
+- 선행: E10. 항목마다 해당 기능 Task가 끝난 뒤에 추가한다.
+- 변경 범위: `Editor/UI`
+- 범위: `EViewMode`의 Wireframe·Depth·Normal은 렌더 Pass가 없어 표시하지 않는다(필요하면 별도 Task).
+- 완료 조건: 툴바 조작이 해당 상태에 반영(테스트). 수동 확인: 배치와 조작.
 - 크기: S~M
 
 ## D. Outliner·Component

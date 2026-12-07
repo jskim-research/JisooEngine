@@ -11,6 +11,7 @@ void RegisterRenderSceneTests(FTestRunner& Runner);
 void RegisterViewportTests(FTestRunner& Runner);
 void RegisterInputTests(FTestRunner& Runner);
 void RegisterRendererTests(FTestRunner& Runner);
+void RegisterFrameTimerTests(FTestRunner& Runner);
 
 int main(int ArgumentCount, char* Arguments[])
 {
@@ -34,5 +35,6 @@ int main(int ArgumentCount, char* Arguments[])
     RegisterViewportTests(Runner);
     RegisterInputTests(Runner);
     RegisterRendererTests(Runner);
+    RegisterFrameTimerTests(Runner);
     return Runner.Run(Suite);
 }

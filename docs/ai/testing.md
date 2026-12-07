@@ -110,6 +110,18 @@ Renderer의 GPU Target 수명과 프레임 마지막 Overlay 계약을 실제 D3
 | `Renderer.RenderTargetHandleRejectsReleasedGeneration` | Texture Target 해제 뒤 Slot을 재사용해도 Generation이 다른 이전 Handle로 새 자원과 SRV를 해석하지 못하도록 보장하기 위해 |
 | `Renderer.EndFrameRecordsFinalOverlayBeforePresent` | Scene 렌더 뒤의 선택적 UI Overlay가 임의 중간 Pass가 아니라 EndFrame 내부의 마지막 기록 단계로 실행되는지 확인하기 위해 |
 
+## FrameTimer
+
+시계를 주입하는 순수 시간 계산(Delta 산출·clamp·남은 대기 시간)을 검증한다. 실제 Waitable Timer 대기는 자동 테스트하지 않는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `FrameTimer.FirstAdvanceReturnsZeroThenElapsedTime` | 기준 시각이 없는 첫 프레임에 임의의 큰 Delta가 생기지 않고 이후에는 경과 시간을 반환하는지 확인하기 위해 |
+| `FrameTimer.LargeHitchIsClampedToMaximum` | 큰 hitch가 상한으로 잘리고 다음 프레임에 보상되지 않아 Gameplay로 그대로 전달되지 않도록 보장하기 위해 |
+| `FrameTimer.ResetAfterMinimizeAvoidsJump` | 최소화·Resize 뒤 복귀 시 정지 시간이 Delta로 새어 Gameplay가 점프하지 않도록 보장하기 위해 |
+| `FrameTimer.NonMonotonicTimeNeverProducesNegativeDelta` | 시각이 거꾸로 입력돼도 Delta가 음수가 되어 시뮬레이션이 역행하지 않도록 보장하기 위해 |
+| `FrameTimer.RemainingTimeUntilNextFrame` | deadline까지 남은 시간만 대기하고 간격을 넘겼거나 제한이 없으면 대기하지 않는지 확인하기 위해 |
+
 ## Input
 
 플랫폼 이벤트의 프레임 상태화와 Keyboard·Pointer 입력 대상 분리 계약을 검증한다.

@@ -30,14 +30,14 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 34 |
+| 미진행 | 33 |
 | 진행중 | 0 |
-| 완료 | 2 |
+| 완료 | 3 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | T01 | A 기반 | Math 규칙 확정(Quaternion·역행렬·Euler) | - | M | 결정 | 완료 |
-| T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 미진행 |
+| T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 완료 |
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 완료 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
@@ -103,7 +103,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 재검토 목록: "최소 Math 타입…", "Euler 회전 합성 순서…"
 
 ### T02 Frame Pacing과 DeltaSeconds clamp
-- 상태: 미진행
+- 상태: 완료 (수동 확인 대기: Editor 실행 중 CPU 점유가 이전 `sleep_for(1ms)`보다 낮은지)
 - 목표: 임시 `sleep_for(1ms)`를 실제 프레임 제어로 바꾸고 hitch가 Gameplay에 그대로 전달되지 않게 한다.
 - 선행: 없음
 - 변경 범위: `Runtime/Launch`(FEngineLoop), 시간 계산 로직 분리 시 `Runtime/Core`, 테스트

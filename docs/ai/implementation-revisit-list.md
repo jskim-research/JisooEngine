@@ -46,8 +46,9 @@
 - [x] PrimitiveComponent 등록·해제를 FScene의 Proxy 등록·제거와 연결한다.
 - [ ] Physics와 Navigation을 Component 등록 과정에 연결할 때 OnRegister·OnUnregister 순서와 실패 처리를 확정한다.
 - [ ] SceneComponent 부착 규칙에 KeepRelative·KeepWorld, Socket과 절대 Transform 옵션을 추가할 시점을 결정한다.
-- [ ] 최소 Math 타입의 Quaternion 연산, 역행렬, SIMD와 수치 오차 정책을 확정한다.
-- [ ] Euler 회전 합성 순서를 확정한 뒤 외부 Rotator API를 추가한다.
+- [x] 최소 Math 타입의 Quaternion 연산, 역행렬, SIMD와 수치 오차 정책을 확정한다.
+  - 메모: Quaternion·역행렬은 T01에서 구현했다. SIMD는 도입하지 않고 스칼라를 유지하며, 병목이 측정되면 부분 도입을 재검토한다. 오차 허용치는 1e-6/1e-4로 확정했다.
+- [x] Euler 회전 합성 순서를 확정한 뒤 외부 Rotator API를 추가한다.
 - [x] PrimitiveComponent의 Transform·Bounds·Visibility·Cast Shadow를 FScene의 값 기반 Add·Update·Remove와 연결한다.
 - [ ] Collision·Physics State는 FScene 연결과 분리된 Component 등록 단계로 설계한다.
 

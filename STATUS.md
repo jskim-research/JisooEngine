@@ -21,13 +21,14 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 | Proxy → MeshBatch → PassProcessor로 메시를 제출한다 | 하나의 Geometry를 여러 Pass에서 재사용하기 위해 | [결정](docs/ai/decisions/Proxy-MeshBatch-PassProcessor%20메시%20제출%20결정.md) |
 | 공통 객체 시스템(UClass·UObject·Handle)을 먼저 만든다 | World·Actor·Component가 같은 타입 식별과 수명 관리를 쓰기 위해 | [결정](docs/ai/decisions/초기%20UObject%20객체%20시스템%20결정.md) |
 | Engine·Editor·Game 빌드 타깃을 분리한다 | 의존 방향을 지키기 위해 | [결정](docs/ai/decisions/Engine·Editor·Game%20빌드%20타깃%20분리%20결정.md) |
+| Euler는 Roll→Pitch→Yaw, 저장·합성은 Quaternion, SIMD는 미도입 | 언리얼과 같은 계열이며 카메라 규칙과 일치하고, 병목 근거가 아직 없어서 | [결정](docs/ai/decisions/Euler%20회전%20합성%20순서와%20SIMD%20사용%20결정.md) |
 | 코드 주석은 Epic 방식의 한글로 쓴다 | 코드로 알기 어려운 의도·계약만 남기고 빠르게 학습하기 위해 | [결정](docs/ai/decisions/Epic%20Games%20방식%20한글%20코드%20주석%20결정.md) |
 
 ## 남은 문제 (임시 구현)
 - 프레임 속도 제어가 임시 `sleep_for(1ms)`
 - UObject 참조는 `TWeakObjectPtr`(약한 참조)만 있음. 강한 참조·GC는 T25에서 도입
 - 셰이더·PSO 선택이 단일 경로(Opaque Pass 하나)
-- 전체 목록 42개(미완료 36): [재검토 목록](docs/ai/implementation-revisit-list.md)
+- 전체 목록 42개(미완료 34): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
 [구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md)

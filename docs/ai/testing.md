@@ -1,5 +1,19 @@
 # 테스트 검증 목록
 
+## Math
+
+Quaternion·행렬·Rotator의 알려진 값과 항등식을 검증한다. Euler 합성 순서는 Roll → Pitch → Yaw로 확정되었으며 Rotator 테스트의 알려진 값은 이 순서 기준이다. 순서를 바꾸면 함께 갱신한다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `Math.QuaternionAxisAngleRotates90Degrees` | 축각 생성과 `RotateVector`가 DirectXMath 부호와 행렬 경로(`Vector * Matrix`)를 따르는지 확인하기 위해 |
+| `Math.QuaternionNormalizeAndAxisAngleRoundTrip` | 정규화, 길이 0 입력의 Identity 대체, 축각 왕복과 최단 회전 보고를 보장하기 위해 |
+| `Math.QuaternionCompositionAppliesLeftFirst` | `A * B`가 A 먼저 적용되고 행렬 곱과 일치하며 `Q * Q⁻¹ = I`인지 확인하기 위해 |
+| `Math.MatrixInverseMultipliesToIdentity` | 회전·스케일·이동 행렬과 피벗 교환이 필요한 행렬에서 `A * A⁻¹ = I`가 성립하는지 확인하기 위해 |
+| `Math.MatrixInverseRejectsSingular` | 특이 행렬이 실패로 보고되고 출력이 오염되지 않는지 보장하기 위해 |
+| `Math.RotatorQuaternionRoundTripAndKnownValues` | Rotator↔Quaternion 알려진 값, 기존 카메라 Forward식과의 일치, 왕복과 짐벌락 처리를 확인하기 위해 |
+| `Math.RotatorCompositionOrderIsIsolated` | Euler 합성 순서가 `EulerConvention` 한 곳에서만 정의되어 순서 변경 범위가 제한됨을 확인하기 위해 |
+
 ## CoreUObject
 
 런타임 타입, 객체 식별, Handle 안전성과 지연 파괴 계약을 검증한다.

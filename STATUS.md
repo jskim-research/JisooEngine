@@ -11,7 +11,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - 메시 제출 경로(MeshBatch → Pass → DrawCommand)로 삼각형 렌더
 - Main·off-screen Target마다 Depth를 두고 Opaque Pass가 Depth Test·Write로 가림 처리(T06)
 - View Frustum Culling(화면 밖 Proxy는 MeshBatch 수집에서만 제외)과 앞면 winding(CW)·Back Cull(T05)
-- Editor: 뷰포트 최대 4칸, 입력 라우팅, 비행 카메라, ImGui UI, World Outliner에서 색·위치를 지정한 삼각형 Actor 생성·삭제(T27)
+- Editor: 단일 뷰포트(2·4분할 구조만 있고 미활성), 입력 라우팅, 비행 카메라, ImGui UI, World Outliner에서 색·위치를 지정한 삼각형 Actor 생성·삭제(T27)
 - 프레임 제어: VSync + 고해상도 Waitable Timer 상한, Delta 상한 0.1초(`FFrameTimer`)
 - Dynamic Upload: FrameResource마다 64KB page 선형 할당, 초과 시 다음 page, 큰 Batch는 전용 page, Fence 완료 전 재사용 없음, 실패는 진단 로그(T08)
 - 색 공간 계약: `FLinearColor`는 Linear, sRGB 입력은 `FromSRGB`, sRGB 인코딩은 셰이더 최종 출력에서만([아키텍처](docs/ai/architecture.md))
@@ -40,4 +40,4 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - 전체 목록 46개(미완료 31): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
-[구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md) · [Upload 버퍼](docs/human/learning/Upload-버퍼와-page-할당기.md)
+[구현 Task 목록](docs/ai/task-list.md) · [에디터 Task 목록](docs/ai/editor-task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md) · [Upload 버퍼](docs/human/learning/Upload-버퍼와-page-할당기.md)

@@ -55,7 +55,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | E09 | C 화면 | 선택 하이라이트 | E01, E08 | S | - | 미진행 |
 | E10 | C 화면 | 카메라 보강(속도 조절·최소 툴바, F 포커스) | F 포커스만 E01 | S~M | - | 진행중 |
 | E11 | C 화면 | Viewport 2·4분할 | - | M~L | - | 미진행 |
-| E12 | C 화면 | Frame 표시 (구 T26) | T02 | S~M | - | 진행중 |
+| E12 | C 화면 | Frame 표시 (구 T26) | T02 | S~M | - | 완료 (수동 확인 대기) |
 | E13 | D Outliner·Component | 삭제·복제 단축키, 가시성 토글 | E01 | S~M | - | 미진행 |
 | E14 | D Outliner·Component | 이름 변경, 계층 표시 | E01 | M | 승인 | 미진행 |
 | E15 | D Outliner·Component | Component 목록·추가·삭제 | E01 | M | - | 미진행 |
@@ -238,7 +238,7 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 - 크기: M~L
 
 ### E12 Frame 표시(FPS·프레임 시간) (구 T26)
-- 상태: 진행중
+- 상태: 완료 (수동 확인 대기)
 - 목표: Editor는 Viewport 모서리에 FPS·평균·최대 frame ms를, Game은 창 제목에 FPS를 표시한다.
 - 선행: T02
 - 변경 범위: `Editor/UI`, 프레임 시간을 읽는 최소 인터페이스(`Runtime/Engine` 또는 `Runtime/Launch`), `FWindowsWindow` 제목 갱신(`SetWindowText`), Game 실행 경로, 테스트

@@ -225,6 +225,14 @@ void FEditorUI::SetDisplaySize(std::uint32_t Width, std::uint32_t Height)
         static_cast<float>(Height));
 }
 
+void FEditorUI::SetFrameStats(const FFrameStatsSnapshot& Stats) noexcept
+{
+    if (ViewportPanel != nullptr)
+    {
+        ViewportPanel->SetFrameStats(Stats);
+    }
+}
+
 void FEditorUI::RecordFinalOverlay(ID3D12GraphicsCommandList* CommandList, void* UserData)
 {
     if (auto* EditorUI = static_cast<FEditorUI*>(UserData))

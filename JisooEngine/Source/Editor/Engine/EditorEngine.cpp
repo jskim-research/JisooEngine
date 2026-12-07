@@ -52,6 +52,15 @@ void FEditorEngine::Shutdown()
     FEngine::Shutdown();
 }
 
+bool FEditorEngine::DisplayFrameStats(const FFrameStatsSnapshot& Stats)
+{
+    if (EditorUI != nullptr)
+    {
+        EditorUI->SetFrameStats(Stats);
+    }
+    return true;
+}
+
 FInputRouteContext FEditorEngine::BuildInputRouteContext(
     const FInputFrame& InputFrame,
     float DeltaSeconds)

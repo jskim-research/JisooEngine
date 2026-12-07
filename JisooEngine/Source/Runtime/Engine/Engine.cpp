@@ -187,6 +187,11 @@ bool FEngine::HandleWindowResize(const FWindowResizeEvent& Event)
     return true;
 }
 
+bool FEngine::DisplayFrameStats(const FFrameStatsSnapshot&)
+{
+    return false;
+}
+
 void FEngine::RouteCurrentInput(float DeltaSeconds)
 {
     const FInputFrame& InputFrame = InputSystem.GetCurrentFrame();

@@ -12,6 +12,7 @@
 
 class FRenderer;
 class UWorld;
+struct FFrameStatsSnapshot;
 
 /**
  * 엔진 초기화에 필요한 플랫폼 창 정보를 전달한다.
@@ -62,6 +63,13 @@ public:
      * 최소화 이벤트는 GPU 자원을 재생성하지 않고 복원될 때까지 렌더링을 중단한다.
      */
     bool HandleWindowResize(const FWindowResizeEvent& Event);
+
+    /**
+     * 새로 산출된 프레임 통계를 전달한다. 통계 구간이 끝날 때만 Tick 전에 호출된다.
+     *
+     * @return 구체 Engine이 직접 표시하면 true, false면 호출자가 Window 제목에 표시한다.
+     */
+    virtual bool DisplayFrameStats(const FFrameStatsSnapshot& Stats);
 
 protected:
     /** 현재 입력 프레임을 바탕으로 실행 모드의 활성·Hover·Capture 정책을 적용한 대상을 반환한다. */

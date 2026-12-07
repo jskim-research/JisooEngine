@@ -163,6 +163,20 @@ Dynamic Upload page 규칙을 Device 없이 검증한다. page 메모리 대신 
 | `FrameTimer.NonMonotonicTimeNeverProducesNegativeDelta` | 시각이 거꾸로 입력돼도 Delta가 음수가 되어 시뮬레이션이 역행하지 않도록 보장하기 위해 |
 | `FrameTimer.RemainingTimeUntilNextFrame` | deadline까지 남은 시간만 대기하고 간격을 넘겼거나 제한이 없으면 대기하지 않는지 확인하기 위해 |
 
+## FrameStats
+
+화면에 표시할 프레임 통계 계산(`Runtime/Core/Time/FrameStats.h`)을 시각 주입으로 검증한다. 오버레이 배치와 실제 창 제목 갱신은 자동 테스트하지 않는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `FrameStats.ComputesFpsAverageAndMax` | FPS·평균·최대 ms가 구간의 프레임 수와 실제 간격에서 계산되는지 확인하기 위해 |
+| `FrameStats.WindowBoundaryPublishesAndRestarts` | 약 0.25초 경계에서만 값을 갱신하고 다음 구간에 이전 값이 섞이지 않는지 확인하기 위해 |
+| `FrameStats.IgnoresZeroAndNegativeIntervals` | 0·음수 간격이 0 나눗셈이나 잘못된 프레임 수를 만들지 않도록 보장하기 위해 |
+| `FrameStats.PreservesIntervalsLongerThanGameplayClamp` | Gameplay Delta 상한(0.1초)이 통계에 적용되어 hitch가 숨지 않도록 보장하기 위해 |
+| `FrameStats.ResetExcludesStallAndKeepsSnapshot` | Resize·최소화 정지 시간이 통계에 새지 않고 표시 중인 값은 유지되는지 확인하기 위해 |
+| `FrameStats.FormatsWindowTitle` | Game 창 제목 문자열 형식을 고정하기 위해 |
+| `FrameStats.OnlyEditorConsumesStats` | Game은 창 제목 표시로 넘기고 Editor는 직접 표시해 제목을 바꾸지 않는 분기를 고정하기 위해 |
+
 ## WorldOutlinerActions
 
 World Outliner가 호출하는 Actor 생성·삭제 함수(`Editor/UI/WorldOutlinerActions`)를 ImGui 없이 검증한다. 버튼·입력 위젯 자체는 자동 테스트하지 않는다.

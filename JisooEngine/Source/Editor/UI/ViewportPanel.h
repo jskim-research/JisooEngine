@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Editor/UI/ViewportInputRegion.h"
+#include "Runtime/Core/Time/FrameStats.h"
 #include "Runtime/Render/Target/RenderTargetHandle.h"
 
 #include <cstdint>
@@ -31,6 +32,9 @@ public:
     /** 현재 ImGui 배치 결과를 OutRegions에 추가하고 이번 프레임 표시할 Viewport를 확정한다. */
     void Draw(std::vector<FViewportInputRegion>& OutRegions);
 
+    /** Viewport Image 모서리에 겹쳐 표시할 값이다. FPS가 0이면 표시하지 않는다. */
+    void SetFrameStats(const FFrameStatsSnapshot& Stats) noexcept;
+
     void SetOpen(bool bInOpen);
     [[nodiscard]] bool IsOpen() const noexcept;
     [[nodiscard]] FViewport* GetActiveViewport() const noexcept;
@@ -47,6 +51,7 @@ private:
     std::unique_ptr<FEditorViewportLayout> Layout;
     std::vector<FViewport*> VisibleViewports;
     FRenderTargetHandle RenderTarget;
+    FFrameStatsSnapshot FrameStats;
     std::uint32_t PendingRenderWidth = 0;
     std::uint32_t PendingRenderHeight = 0;
     double LastRenderSizeChangeTime = 0.0;

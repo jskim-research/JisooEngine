@@ -253,6 +253,7 @@ if(BUILD_TESTING)
     add_test(NAME Jisoo.Input COMMAND JisooEngineTests --suite Input)
     add_test(NAME Jisoo.Renderer COMMAND JisooEngineTests --suite Renderer)
     add_test(NAME Jisoo.FrameTimer COMMAND JisooEngineTests --suite FrameTimer)
+    add_test(NAME Jisoo.FrameStats COMMAND JisooEngineTests --suite FrameStats)
     add_test(NAME Jisoo.WorldOutlinerActions COMMAND JisooEngineTests --suite WorldOutlinerActions)
     add_test(NAME Jisoo.UploadPageAllocator COMMAND JisooEngineTests --suite UploadPageAllocator)
     add_test(

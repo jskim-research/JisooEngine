@@ -1,5 +1,6 @@
 #include "Runtime/Launch/EngineLoop.h"
 
+#include "Runtime/Core/Time/FrameStats.h"
 #include "Runtime/Core/Time/FrameTimer.h"
 #include "Runtime/Engine/Engine.h"
 #include "Runtime/Platform/Windows/WindowsWindow.h"
@@ -9,6 +10,8 @@
 
 namespace
 {
+    constexpr wchar_t WindowTitle[] = L"JisooEngine";
+
     // 정상 상태에서는 Present(VSync)가 프레임 속도를 정하므로 이 값은 VSync가 막지 못할 때의 상한이다.
     constexpr double ForegroundTargetFrameSeconds = 1.0 / 240.0;
     // 최소화 중에는 Present가 대기하지 않으므로 낮은 속도로 CPU 점유를 줄인다.
@@ -78,7 +81,7 @@ int FEngineLoop::Run(FEngine& Engine)
 
     FWindowsWindow Window;
     Window.SetInputEventSink(&Engine.GetInputEventSink());
-    if (!Window.Initialize(L"JisooEngine", ClientWidth, ClientHeight))
+    if (!Window.Initialize(WindowTitle, ClientWidth, ClientHeight))
     {
         Window.SetInputEventSink(nullptr);
         return -1;
@@ -97,6 +100,7 @@ int FEngineLoop::Run(FEngine& Engine)
     }
 
     FFrameTimer FrameTimer;
+    FFrameStats FrameStats;
     FFrameWaiter FrameWaiter;
     bool bMinimized = false;
     while (Window.ProcessMessages())
@@ -115,9 +119,19 @@ int FEngineLoop::Run(FEngine& Engine)
 
             // GPU 대기가 포함될 수 있는 Resize와 최소화 복귀 시간을 다음 Simulation Delta에 누적하지 않는다.
             FrameTimer.Reset();
+            FrameStats.Reset();
         }
 
-        const float DeltaSeconds = FrameTimer.Advance(GetNowSeconds());
+        const double FrameStartSeconds = GetNowSeconds();
+        const float DeltaSeconds = FrameTimer.Advance(FrameStartSeconds);
+
+        // 최소화 중에는 렌더하지 않으므로 대기 간격을 프레임 통계로 세지 않는다.
+        if (!bMinimized && FrameStats.Advance(FrameStartSeconds) &&
+            !Engine.DisplayFrameStats(FrameStats.GetSnapshot()))
+        {
+            Window.SetTitle(
+                FormatFrameStatsWindowTitle(WindowTitle, FrameStats.GetSnapshot()).c_str());
+        }
 
         Engine.Tick(DeltaSeconds);
 

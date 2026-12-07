@@ -295,7 +295,7 @@ void FRenderer::RenderViewFamily(const FSceneViewFamily& ViewFamily)
         }
 
         FMeshBatchCollector Collector;
-        GatherVisibleMeshBatches(*ViewFamily.Scene, Collector);
+        GatherVisibleMeshBatches(*ViewFamily.Scene, View.CreateFrustum(), Collector);
 
         MeshPassPipeline.Execute(
             Collector,

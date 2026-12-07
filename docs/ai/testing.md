@@ -90,6 +90,10 @@ PrimitiveComponent와 FScene 사이의 Proxy 동기화 및 Scene Handle 수명�
 | `RenderScene.MeshPassPipelineRegistersOpaquePass` | MeshPassPipeline이 현재 Opaque Pass를 실행 목록에 보유하는지 확인하기 위해 |
 | `RenderScene.TriangleProxySubmitsOpaqueMeshBatch` | Triangle Proxy가 Opaque Pass에서 처리 가능한 Geometry와 Material 정보를 MeshBatch로 제출하는지 확인하기 위해 |
 | `RenderScene.VisibilitySkipsBatchWithoutRemovingProxy` | 보이지 않는 Primitive가 Scene에서 제거되지 않은 채 해당 프레임의 MeshBatch 수집에서만 제외되는지 확인하기 위해 |
+| `RenderScene.FrustumClassifiesBoxes` | Frustum의 여섯 평면(Left·Right·Bottom·Top·Near·Far)이 각각 바깥 상자를 걸러내고, 경계를 걸친 상자·평면을 가로지르는 상자·절두체를 감싼 상자는 통과시키는지 확인하기 위해 |
+| `RenderScene.FrustumBoundaryIsInclusive` | 경계 위의 점·상자는 안쪽, 경계 바로 밖은 바깥으로 판정해 화면 가장자리 Primitive가 깜빡이며 사라지지 않도록 보장하기 위해 |
+| `RenderScene.FrustumRespectsAspectRatio` | Projection의 Aspect가 수평 한계에만 반영되고 수직 한계는 바뀌지 않는지 확인하기 위해 |
+| `RenderScene.FrustumSkipsOffscreenBatchWithoutRemovingProxy` | 화면 밖·Invisible Proxy만 MeshBatch 수집에서 제외되고 Scene에는 남으며, 다른 View에서는 같은 Proxy가 다시 수집되는지 확인하기 위해 |
 
 ## HeaderGenerator
 
@@ -126,6 +130,7 @@ Renderer의 GPU Target 수명과 프레임 마지막 Overlay 계약을 실제 D3
 | `Renderer.TargetSlotOwnsDepthUntilRelease` | Main·off-screen Target이 Color와 같은 크기의 D32 Depth를 소유하고, 사용 직후 해제해도 Renderer가 Depth 참조를 반환하며, 이전 Generation이 재사용 Slot의 새 Depth를 해석하지 못하도록 보장하기 위해 |
 | `Renderer.TargetResizeRecreatesDepthWithHandle` | Texture Target Resize가 Handle을 유지한 채 Depth를 새 크기로 교체하고(같은 크기는 유지, 0 크기는 거부), SwapChain Resize가 Main Depth도 함께 교체해 Color·Depth 크기가 어긋나지 않는지 확인하기 위해 |
 | `Renderer.DepthTestOccludesRegardlessOfDrawOrder` | 서로 다른 깊이의 두 삼각형을 반대 순서로 그린 두 Target을 Readback해 가까운 쪽이 항상 보이고, 다음 Frame에 Depth가 다시 Clear되는지 확인하기 위해. Depth Test가 꺼지면 실패함을 확인했다 |
+| `Renderer.OpaquePassCullsBackFaces` | Opaque PSO가 화면 기준 시계 방향 삼각형은 그리고 반시계 방향(뒷면)은 Back Cull로 그리지 않는지 Readback으로 확인하기 위해 |
 
 Depth 관련 세 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12InfoQueue`의 오류·경고가 하나라도 있으면 실패한다. Release처럼 Debug Layer가 없으면 이 검사만 건너뛴다. Fence 대기 없이 자원을 해제하는 회귀는 GPU가 아직 실행 중일 때만 Debug Layer가 잡으므로, 작은 테스트 작업에서는 항상 재현되지 않는다.
 

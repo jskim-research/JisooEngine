@@ -40,7 +40,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 완료 |
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 완료 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 완료 |
-| T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
+| T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 완료 |
 | T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 (화면 가림 수동 확인은 T27 완료 후 재검증) |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
 | T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 미진행 |
@@ -133,7 +133,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 재검토 목록: "`AActor::GetWorld()`…", "`BeginDestroyed` 상태…", "World 파괴 중 `SpawnActor`…"
 
 ### T05 Frustum Culling과 앞면 winding 확정
-- 상태: 미진행
+- 상태: 완료 (수동 확인 대기: 실행 중 뷰포트에서 삼각형이 앞쪽(-X)에서 보이고 뒤쪽에서는 사라지는지, 카메라를 돌려 화면 밖일 때 삼각형이 사라졌다 돌아오는지, Debug Layer 메시지 없음)
 - 목표: Primitive Visibility를 `IsVisible()`뿐 아니라 View Frustum으로도 판정하고, 앞면 winding·Cull Mode를 확정한다.
 - 선행: T01 (Bounds·변환), T06 권장
 - 변경 범위: `Runtime/Render/Scene`(Visible 목록 수집), `Runtime/Render/Mesh`(PSO Cull Mode), `Runtime/Engine/Viewport`(Frustum 생성), 테스트

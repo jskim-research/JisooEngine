@@ -27,12 +27,13 @@ using Microsoft::WRL::ComPtr;
 class FSolidTriangleTestProxy final : public FPrimitiveSceneProxy
 {
 public:
-    FSolidTriangleTestProxy(float NdcDepth, const FLinearColor& Color)
+    /** 기본은 화면에서 시계 방향(앞면)이며 bCounterClockwise이면 정점 순서를 뒤집어 뒷면으로 만든다. */
+    FSolidTriangleTestProxy(float NdcDepth, const FLinearColor& Color, bool bCounterClockwise = false)
         : FPrimitiveSceneProxy(FPrimitiveSceneDescription{})
         , Vertices{
             FMeshVertex{{-0.9f, -0.9f, NdcDepth}},
-            FMeshVertex{{0.0f, 0.9f, NdcDepth}},
-            FMeshVertex{{0.9f, -0.9f, NdcDepth}}}
+            bCounterClockwise ? FMeshVertex{{0.9f, -0.9f, NdcDepth}} : FMeshVertex{{0.0f, 0.9f, NdcDepth}},
+            bCounterClockwise ? FMeshVertex{{0.0f, 0.9f, NdcDepth}} : FMeshVertex{{0.9f, -0.9f, NdcDepth}}}
     {
         Material.BlendMode = EMeshBlendMode::Opaque;
         Material.BaseColor = Color;
@@ -541,5 +542,53 @@ void RegisterRendererTests(FTestRunner& Runner)
             Test.Expect(Renderer.ReleaseRenderTarget(NearFirstTarget), "첫 Texture Target을 해제해야 한다.");
             Test.Expect(Renderer.ReleaseRenderTarget(FarFirstTarget), "두 번째 Texture Target을 해제해야 한다.");
             ExpectNoDebugLayerWarnings(Test, InfoQueue.Get());
+        });
+
+    Runner.Add(
+        "Renderer.OpaquePassCullsBackFaces",
+        [](FTestContext& Test)
+        {
+            constexpr std::uint32_t Size = 64;
+            FHiddenTestWindow Window;
+            FRenderer Renderer;
+            if (Window.GetHandle() == nullptr || !Renderer.Initialize(Window.GetHandle(), Size, Size))
+            {
+                Test.Expect(false, "Cull Mode 검증을 위해 Renderer를 초기화해야 한다.");
+                return;
+            }
+
+            const FLinearColor Red{1.0f, 0.0f, 0.0f, 1.0f};
+            FScene FrontScene;
+            (void)FrontScene.AddPrimitive(std::make_unique<FSolidTriangleTestProxy>(0.5f, Red, false));
+            FScene BackScene;
+            (void)BackScene.AddPrimitive(std::make_unique<FSolidTriangleTestProxy>(0.5f, Red, true));
+
+            const FRenderTargetHandle FrontTarget = Renderer.CreateTextureRenderTarget(Size, Size);
+            const FRenderTargetHandle BackTarget = Renderer.CreateTextureRenderTarget(Size, Size);
+            if (!FrontTarget.IsSet() || !BackTarget.IsSet())
+            {
+                Test.Expect(false, "Cull Mode를 읽어 올 Texture Target을 생성해야 한다.");
+                return;
+            }
+
+            Test.Expect(Renderer.BeginFrame(), "Cull Mode Frame을 시작해야 한다.");
+            Renderer.RenderViewFamily(MakeIdentityViewFamily(FrontScene, FrontTarget, Size, Size));
+            Renderer.RenderViewFamily(MakeIdentityViewFamily(BackScene, BackTarget, Size, Size));
+            Renderer.RenderViewFamily(MakeIdentityViewFamily(BackScene, Renderer.GetMainRenderTargetHandle(), Size, Size));
+            Test.Expect(Renderer.EndFrame(), "Cull Mode Frame을 제출해야 한다.");
+
+            FPixelRgba8 Pixel;
+            Test.Expect(
+                ReadTexturePixel(Renderer, Renderer.GetRenderTargetColorResource(FrontTarget), Size / 2, Size / 2, Pixel) &&
+                    Pixel.R > 200 && Pixel.G < 50,
+                "화면에서 시계 방향인 앞면 삼각형은 그려져야 한다.");
+            Test.Expect(
+                ReadTexturePixel(Renderer, Renderer.GetRenderTargetColorResource(BackTarget), Size / 2, Size / 2, Pixel) &&
+                    Pixel.R < 50,
+                "화면에서 반시계 방향인 뒷면 삼각형은 Back Cull로 그려지지 않아야 한다.");
+
+            Test.Expect(Renderer.WaitForGpu(), "Target 해제 전 GPU 작업을 완료해야 한다.");
+            Test.Expect(Renderer.ReleaseRenderTarget(FrontTarget), "앞면 Target을 해제해야 한다.");
+            Test.Expect(Renderer.ReleaseRenderTarget(BackTarget), "뒷면 Target을 해제해야 한다.");
         });
 }

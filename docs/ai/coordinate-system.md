@@ -68,10 +68,18 @@ float4 ClipPosition = mul(float4(LocalPosition, 1.0f), WorldViewProjection);
 | Y | `[-1, 1]` |
 | 깊이 | `[0, 1]` |
 
+## 삼각형 앞면 winding
+
+| 항목 | 규칙 |
+|---|---|
+| 앞면 | 카메라에서 볼 때(화면 기준) 정점이 **시계 방향(CW)** 인 면 |
+| Rasterizer | `FrontCounterClockwise = FALSE`(D3D 기본), Opaque PSO `CullMode = BACK` |
+
+왼손 좌표계에서 CW를 앞면으로 삼는 것은 Direct3D 기본이며 Unreal과 같다. 예: -X 쪽에서 +X를 볼 때(Right=+Y, Up=+Z) 왼쪽 아래 -> 위 -> 오른쪽 아래 순서가 앞면이다. 근거와 대안은 [결정 문서](decisions/삼각형%20앞면%20winding과%20Cull%20Mode%20결정.md)를 따른다. 에셋 가져오기에서 반대 winding 원본을 만나면 가져오기 단계에서 정점 순서를 뒤집는다.
+
 ## 추후 확정할 규칙
 
 다음 항목은 관련 시스템을 구현할 때 별도 그래픽스 컨벤션으로 확정한다.
 
 - UV 원점
-- 삼각형 앞면의 winding
 - 에셋 가져오기 과정의 축과 단위 변환

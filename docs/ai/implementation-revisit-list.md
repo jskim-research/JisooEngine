@@ -119,3 +119,8 @@
   - Debug Draw처럼 Batch가 많아지면 Batch Bounds로 Culling하거나 Grid 정점을 중심이 바뀔 때만 다시 만들어 영구 Buffer에 둔다.
 - [ ] Grid 켜기 상태는 Viewport Client에만 있고 Panel을 닫았다 열면 기본값으로 돌아간다. 메뉴는 활성 Viewport만 바꾼다.
   - Viewport 설정 저장(Camera·ViewMode와 함께)과 E20 툴바 이동 때 다시 정한다.
+
+## Editor F 포커스 (E10)
+
+- [ ] 포커스 거리는 수직 FOV만 써서, 가로가 세로보다 좁은 Viewport에서는 대상 좌우가 잘릴 수 있다.
+  - Viewport 분할(E11)을 추가할 때 화면 비율까지 반영한다.

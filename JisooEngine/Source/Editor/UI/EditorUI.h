@@ -7,6 +7,7 @@
 #include <span>
 #include <vector>
 
+class FEditorViewportClient;
 class FInputFrame;
 struct FEditorContext;
 class FRenderer;
@@ -56,6 +57,8 @@ public:
     [[nodiscard]] std::span<FViewport* const> GetVisibleViewports() const noexcept;
     [[nodiscard]] FViewport* GetActiveViewport() const noexcept;
     bool SetActiveViewport(FViewport* Viewport) noexcept;
+    /** Viewport Panel이 닫혔거나 아직 그려지지 않았으면 nullptr이다. */
+    [[nodiscard]] FEditorViewportClient* GetActiveViewportClient() const noexcept;
     [[nodiscard]] bool WantsKeyboardCapture() const noexcept;
 
 private:

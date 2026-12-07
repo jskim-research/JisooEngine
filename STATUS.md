@@ -37,4 +37,4 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - 전체 목록 46개(미완료 34): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
-[구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md)
+[구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md) · [Upload 버퍼](docs/human/learning/Upload-버퍼와-page-할당기.md)

@@ -9,6 +9,47 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+
+namespace
+{
+// Item을 만들지 않고 DrawList에만 그려 Image의 Hover와 입력 영역에 영향을 주지 않는다.
+void DrawFrameStatsOverlay(
+    const FFrameStatsSnapshot& Stats,
+    const ImVec2& ImageMin,
+    const ImVec2& ImageMax)
+{
+    if (Stats.FramesPerSecond <= 0.0)
+    {
+        return;
+    }
+
+    char Text[128];
+    std::snprintf(
+        Text,
+        sizeof(Text),
+        "FPS %.0f\nAvg %.2f ms\nMax %.2f ms",
+        Stats.FramesPerSecond,
+        Stats.AverageFrameMilliseconds,
+        Stats.MaxFrameMilliseconds);
+
+    constexpr float Margin = 8.0f;
+    constexpr float Padding = 4.0f;
+    const ImVec2 TextSize = ImGui::CalcTextSize(Text);
+    const ImVec2 TextMin(
+        ImageMax.x - Margin - Padding - TextSize.x,
+        ImageMin.y + Margin + Padding);
+
+    ImDrawList* DrawList = ImGui::GetWindowDrawList();
+    DrawList->PushClipRect(ImageMin, ImageMax, true);
+    DrawList->AddRectFilled(
+        ImVec2(TextMin.x - Padding, TextMin.y - Padding),
+        ImVec2(TextMin.x + TextSize.x + Padding, TextMin.y + TextSize.y + Padding),
+        IM_COL32(0, 0, 0, 160));
+    DrawList->AddText(TextMin, IM_COL32(255, 255, 255, 255), Text);
+    DrawList->PopClipRect();
+}
+}
 
 FViewportPanel::FViewportPanel() = default;
 
@@ -91,6 +132,7 @@ void FViewportPanel::Draw(std::vector<FViewportInputRegion>& OutRegions)
                         bHovered
                     });
                     VisibleViewports.push_back(Viewport);
+                    DrawFrameStatsOverlay(FrameStats, ItemMin, ItemMax);
                 }
             }
         }
@@ -103,6 +145,11 @@ void FViewportPanel::Draw(std::vector<FViewportInputRegion>& OutRegions)
         VisibleViewports.clear();
         ReleaseLayout();
     }
+}
+
+void FViewportPanel::SetFrameStats(const FFrameStatsSnapshot& Stats) noexcept
+{
+    FrameStats = Stats;
 }
 
 void FViewportPanel::SetOpen(bool bInOpen)

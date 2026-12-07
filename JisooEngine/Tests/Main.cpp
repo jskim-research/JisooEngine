@@ -13,6 +13,7 @@ void RegisterViewportTests(FTestRunner& Runner);
 void RegisterInputTests(FTestRunner& Runner);
 void RegisterRendererTests(FTestRunner& Runner);
 void RegisterFrameTimerTests(FTestRunner& Runner);
+void RegisterFrameStatsTests(FTestRunner& Runner);
 void RegisterWorldOutlinerActionsTests(FTestRunner& Runner);
 void RegisterUploadPageAllocatorTests(FTestRunner& Runner);
 void RegisterEditorSelectionTests(FTestRunner& Runner);
@@ -41,6 +42,7 @@ int main(int ArgumentCount, char* Arguments[])
     RegisterInputTests(Runner);
     RegisterRendererTests(Runner);
     RegisterFrameTimerTests(Runner);
+    RegisterFrameStatsTests(Runner);
     RegisterWorldOutlinerActionsTests(Runner);
     RegisterUploadPageAllocatorTests(Runner);
     RegisterEditorSelectionTests(Runner);

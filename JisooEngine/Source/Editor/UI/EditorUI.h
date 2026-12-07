@@ -15,6 +15,7 @@ class FViewport;
 class FViewportPanel;
 class FWorldOutlinerPanel;
 class UWorld;
+struct FFrameStatsSnapshot;
 struct ID3D12GraphicsCommandList;
 
 /**
@@ -44,6 +45,9 @@ public:
 
     /** Window Client Area와 ImGui Main Viewport의 논리 pixel 크기를 동기화한다. */
     void SetDisplaySize(std::uint32_t Width, std::uint32_t Height);
+
+    /** Viewport에 겹쳐 표시할 프레임 통계를 갱신한다. */
+    void SetFrameStats(const FFrameStatsSnapshot& Stats) noexcept;
 
     /** Renderer가 EndFrame의 최종 Overlay 단계에서 동기 호출하는 ImGui DrawData 기록 함수다. */
     static void RecordFinalOverlay(ID3D12GraphicsCommandList* CommandList, void* UserData);

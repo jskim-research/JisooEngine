@@ -39,6 +39,9 @@ public:
     bool ProcessMessages();
     void Shutdown();
 
+    /** null-terminated 문자열로 Window 제목을 바꾼다. Window가 없으면 아무것도 하지 않는다. */
+    void SetTitle(const wchar_t* Title) noexcept;
+
     /** Sink는 Window보다 오래 살아야 하며, 해제 전 nullptr로 연결을 끊어야 한다. */
     void SetInputEventSink(IInputEventSink* InInputEventSink) noexcept;
 

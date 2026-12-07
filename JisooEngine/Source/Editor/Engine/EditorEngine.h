@@ -19,6 +19,7 @@ public:
 
     bool Initialize(const FEngineInitParams& InitParams) override;
     void Shutdown() override;
+    bool DisplayFrameStats(const FFrameStatsSnapshot& Stats) override;
 
 protected:
     [[nodiscard]] FInputRouteContext BuildInputRouteContext(

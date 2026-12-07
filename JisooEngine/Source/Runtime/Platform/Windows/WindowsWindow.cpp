@@ -191,6 +191,14 @@ void FWindowsWindow::Shutdown()
     bHasPendingResizeEvent = false;
 }
 
+void FWindowsWindow::SetTitle(const wchar_t* Title) noexcept
+{
+    if (WindowHandle != nullptr)
+    {
+        SetWindowTextW(WindowHandle, Title);
+    }
+}
+
 void FWindowsWindow::SetInputEventSink(IInputEventSink* InInputEventSink) noexcept
 {
     InputEventSink = InInputEventSink;

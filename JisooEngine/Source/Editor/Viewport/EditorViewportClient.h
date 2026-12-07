@@ -16,9 +16,6 @@ public:
     static constexpr float MinMovementSpeed = 10.0f;
     static constexpr float MaxMovementSpeed = 100000.0f;
 
-    /** 포커스 거리 계산에 쓰는 수직 FOV(도)다. FViewportClient의 투영 FOV(60도)와 같아야 한다. */
-    static constexpr float DefaultFocusFovDegrees = 60.0f;
-
     /**
      * 우클릭 회전과 WASD·QE 이동을 현재 카메라 Transform에 반영한다.
      * 우클릭 중의 휠은 한 칸마다 이동 속도를 현재 값의 10%만큼 올리거나 내린다.

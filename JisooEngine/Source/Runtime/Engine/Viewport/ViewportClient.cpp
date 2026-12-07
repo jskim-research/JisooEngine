@@ -76,6 +76,11 @@ float FViewportClient::GetCameraYawDegrees() const noexcept
     return CameraYawDegrees;
 }
 
+float FViewportClient::GetVerticalFieldOfViewDegrees() const noexcept
+{
+    return VerticalFieldOfViewDegrees;
+}
+
 FVector FViewportClient::GetCameraForwardVector() const noexcept
 {
     const float PitchRadians = CameraPitchDegrees * std::numbers::pi_v<float> / 180.0f;

@@ -268,6 +268,7 @@ F 포커스의 카메라 위치 계산과 Actor Bounds 수집(`Editor/Viewport/E
 | `EditorViewportFocus.DegenerateBoundsKeepMinimumDistance` | 크기 0 Bounds에서 위치가 유한하고 카메라가 대상에 겹치지 않는지 확인하기 위해 |
 | `EditorViewportFocus.TranslatesWithBounds` | 대상 위치가 바뀌면 카메라도 같은 만큼 옮겨져 월드 원점에 의존하지 않는지 확인하기 위해 |
 | `EditorViewportFocus.ActorBoundsUnitePrimitivesOrFallBackToRoot` | 여러 Primitive의 합집합, Primitive 없는 Actor의 Root 위치 대체, Component 없는 Actor의 빈 결과를 고정하기 위해 |
+| `EditorViewportFocus.FocusOnBoundsUsesClientProjectionFov` | 포커스 거리 계산이 별도 상수가 아니라 Client의 투영 FOV를 쓰는지 확인하기 위해 |
 | `EditorViewportFocus.FocusOnActorMovesCameraAndKeepsRotation` | 카메라 회전은 그대로 두고 위치만 바꾸며, Bounds가 없으면 카메라를 두는지 확인하기 위해 |
 
 ### 수동 확인: E10 F 포커스 (자동화하지 않음)

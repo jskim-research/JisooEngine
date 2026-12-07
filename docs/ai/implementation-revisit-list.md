@@ -122,5 +122,5 @@
 
 ## Editor F 포커스 (E10)
 
-- [ ] 포커스 거리는 수직 FOV만 쓰고 `FEditorViewportClient::DefaultFocusFovDegrees`(60도)를 `FViewportClient`의 FOV와 손으로 맞춘다. 가로가 세로보다 좁은 Viewport에서는 대상 좌우가 잘릴 수 있다.
-  - FOV 설정 기능이나 Viewport 분할(E11)을 추가할 때 기본 Client의 FOV·화면 비율을 읽도록 바꾼다.
+- [ ] 포커스 거리는 수직 FOV만 써서, 가로가 세로보다 좁은 Viewport에서는 대상 좌우가 잘릴 수 있다.
+  - Viewport 분할(E11)을 추가할 때 화면 비율까지 반영한다.

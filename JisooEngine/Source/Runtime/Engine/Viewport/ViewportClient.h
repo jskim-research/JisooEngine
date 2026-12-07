@@ -37,6 +37,9 @@ public:
     [[nodiscard]] float GetCameraPitchDegrees() const noexcept;
     [[nodiscard]] float GetCameraYawDegrees() const noexcept;
 
+    /** 투영 행렬에 쓰는 수직 FOV(도)다. 화면 크기에 맞춘 계산은 이 값을 써야 한다. */
+    [[nodiscard]] float GetVerticalFieldOfViewDegrees() const noexcept;
+
 protected:
     [[nodiscard]] virtual FSceneView BuildSceneView(const FViewport& Viewport) const;
 

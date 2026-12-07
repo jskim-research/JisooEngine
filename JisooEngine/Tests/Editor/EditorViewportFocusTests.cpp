@@ -37,7 +37,7 @@ namespace
         return Transform;
     }
 
-    constexpr float Fov = FEditorViewportClient::DefaultFocusFovDegrees;
+    constexpr float Fov = 60.0f;
 }
 
 void RegisterEditorViewportFocusTests(FTestRunner& Runner)
@@ -138,6 +138,23 @@ void RegisterEditorViewportFocusTests(FTestRunner& Runner)
 
             DestroyObject(World);
             FlushPendingDestroyObjects();
+        });
+
+    Runner.Add(
+        "EditorViewportFocus.FocusOnBoundsUsesClientProjectionFov",
+        [](FTestContext& Test)
+        {
+            const FBox Bounds{{-100.0f, -100.0f, -100.0f}, {100.0f, 100.0f, 100.0f}};
+
+            FEditorViewportClient Client;
+            Client.FocusOnBounds(Bounds);
+
+            Test.Expect(
+                SameVector(
+                    Client.GetCameraPosition(),
+                    FEditorViewportClient::ComputeFocusCameraPosition(
+                        Bounds, {1.0f, 0.0f, 0.0f}, Client.GetVerticalFieldOfViewDegrees())),
+                "포커스 거리는 Client의 투영 FOV로 계산해야 한다.");
         });
 
     Runner.Add(

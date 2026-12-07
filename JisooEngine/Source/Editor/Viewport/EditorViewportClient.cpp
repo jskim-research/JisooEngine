@@ -168,8 +168,8 @@ std::optional<FBox> FEditorViewportClient::ComputeActorFocusBounds(const AActor&
 
 void FEditorViewportClient::FocusOnBounds(const FBox& Bounds)
 {
-    SetCameraPosition(
-        ComputeFocusCameraPosition(Bounds, GetCameraForwardVector(), DefaultFocusFovDegrees));
+    SetCameraPosition(ComputeFocusCameraPosition(
+        Bounds, GetCameraForwardVector(), GetVerticalFieldOfViewDegrees()));
 }
 
 bool FEditorViewportClient::FocusOnActor(const AActor& Actor)

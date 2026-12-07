@@ -5,7 +5,7 @@ DirectX 12와 C++20으로 개발하는 Windows용 3D 게임 엔진입니다.
 
 ## Engine 흐름
 
-![JisooEngine의 한 프레임 흐름](docs/images/one-frame.png)
+![JisooEngine의 한 프레임 흐름](docs/human/images/one-frame.png)
 
 JisooEngine의 한 프레임은 위 사진과 같이 플랫폼 입력을 게임 상태와 GPU 명령으로 단계적으로 변환합니다.  
 
@@ -13,9 +13,10 @@ JisooEngine의 한 프레임은 위 사진과 같이 플랫폼 입력을 게임 
 
 ## 문서
 
-- [시작하기](docs/getting-started.md)
-- [엔진 아키텍처](docs/architecture.md)
-- [좌표계와 변환 규칙](docs/conventions/coordinate-system.md)
-- [개발 계획](docs/development-plan.md)
-- [테스트 검증 목록](docs/testing.md)
-- [임시 구현 및 재검토 목록](docs/implementation-revisit-list.md)
+- [현재 상태](STATUS.md)
+- [시작하기](docs/human/getting-started.md)
+- [엔진 아키텍처](docs/ai/architecture.md)
+- [좌표계와 변환 규칙](docs/ai/coordinate-system.md)
+- [개발 계획](docs/human/development-plan.md)
+- [테스트 검증 목록](docs/ai/testing.md)
+- [임시 구현 및 재검토 목록](docs/ai/implementation-revisit-list.md)

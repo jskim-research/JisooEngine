@@ -16,9 +16,5 @@
 /JisooGame/Binaries/
 /out/
 
-# AI-Generated Files
-docs/learning
-docs/decisions
-
 # Local portfolio worklogs
 /.portfolio/

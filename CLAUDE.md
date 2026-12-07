@@ -4,9 +4,9 @@ DirectX 12와 C++20으로 개발하는 Windows용 3D 게임 엔진이다. 엔진
 
 ## 구현·수정 시 먼저 확인할 문서
 
-- `docs/development-plan.md`: 개발 범위, 진행 순서, 참고 코드에 관한 지침을 따른다.
-- `docs/architecture.md`, `docs/conventions/coordinate-system.md`: 정의된 아키텍처와 좌표계·변환 규칙을 따른다.
-- `docs/decisions/Epic Games 방식 한글 코드 주석 결정.md`: C++ 주석 규칙을 따른다.
+- `docs/human/development-plan.md`: 개발 범위, 진행 순서, 참고 코드에 관한 지침을 따른다.
+- `docs/ai/architecture.md`, `docs/ai/coordinate-system.md`: 정의된 아키텍처와 좌표계·변환 규칙을 따른다.
+- `docs/ai/decisions/Epic Games 방식 한글 코드 주석 결정.md`: C++ 주석 규칙을 따른다.
 
 ## 코드 규칙
 
@@ -20,9 +20,13 @@ DirectX 12와 C++20으로 개발하는 Windows용 3D 게임 엔진이다. 엔진
 
 ## 테스트와 문서
 
-- 테스트를 추가·변경할 때는 검증 대상과 이유를 `docs/testing.md`에 함께 반영한다.
+- 테스트를 추가·변경할 때는 검증 대상과 이유를 `docs/ai/testing.md`에 함께 반영한다.
 - 설계·구현 논의에서 포트폴리오에 남길 만한 범위 조정, 기술적 판단, 의사결정, 검증 결과가 생기면 `.portfolio/ai-worklog/`의 관련 주제 기록을 갱신한다.
-- 임시 구현이나 나중에 재검토할 항목은 `docs/implementation-revisit-list.md`에서 추적한다.
+- 임시 구현이나 나중에 재검토할 항목은 `docs/ai/implementation-revisit-list.md`에서 추적한다.
+- 사람용 요약(`STATUS.md`, `docs/human/learning/`의 주제 요약)은 상세 문서의 요약이며 사실의 원본은 상세 문서다. 둘이 다르면 상세 문서를 따른다.
+- 설계 결정, 구현 상태, 미해결 항목이 바뀌면 같은 작업 안에서 관련 요약(`docs/human/learning/<주제>.md`)과 `STATUS.md`도 함께 고친다. 새 결정 문서를 만들면 `STATUS.md`의 핵심 결정에 한 줄을 추가한다.
+- 요약은 `docs/human/learning/_template.md` 형식을 따르고, 주제 요약은 30줄, 학습 노트는 80줄 안팎을 넘기지 않는다. 넘는 내용은 상세 문서로 옮기고 링크만 남긴다.
+- 작업을 시작할 때 `STATUS.md`를 먼저 읽는다. 요약이 상세 문서와 어긋난 것을 발견하면 고치고 사용자에게 알린다.
 
 ## 빌드·실행·테스트
 

@@ -32,6 +32,29 @@ struct FVector
     }
 };
 
+/** sRGB 인코딩된 단일 채널 값[0, 1]을 Linear 값으로 변환한다. 범위 밖 입력은 그대로 외삽한다. */
+[[nodiscard]] inline float SRGBToLinear(float Value)
+{
+    return Value <= 0.04045f
+        ? Value / 12.92f
+        : std::pow((Value + 0.055f) / 1.055f, 2.4f);
+}
+
+/** Linear 단일 채널 값[0, 1]을 sRGB 인코딩 값으로 변환한다. 범위 밖 입력은 그대로 외삽한다. */
+[[nodiscard]] inline float LinearToSRGB(float Value)
+{
+    return Value <= 0.0031308f
+        ? Value * 12.92f
+        : 1.055f * std::pow(Value, 1.0f / 2.4f) - 0.055f;
+}
+
+/**
+ * Linear 공간의 색이다. 조명, 혼합, Material 상수 등 엔진 내부 색 계산은 모두 이 타입으로 한다.
+ *
+ * 생성자는 값을 Linear로 간주한다. 아티스트·UI·파일처럼 sRGB로 작성된 색은 반드시
+ * FromSRGB로 변환해 들어와야 하며, 최종 출력의 sRGB 인코딩은 셰이더가 담당한다.
+ * Alpha는 색 공간과 무관하므로 변환하지 않는다.
+ */
 struct FLinearColor
 {
     float R = 0.0f;
@@ -43,6 +66,18 @@ struct FLinearColor
     constexpr FLinearColor(float InR, float InG, float InB, float InA = 1.0f)
         : R(InR), G(InG), B(InB), A(InA)
     {
+    }
+
+    /** sRGB 인코딩된 RGB 값[0, 1]을 Linear 색으로 변환한다. */
+    [[nodiscard]] static FLinearColor FromSRGB(float InR, float InG, float InB, float InA = 1.0f)
+    {
+        return {SRGBToLinear(InR), SRGBToLinear(InG), SRGBToLinear(InB), InA};
+    }
+
+    /** 이 Linear 색의 RGB를 sRGB 인코딩 값으로 변환한 색을 돌려준다. 결과는 Linear 색이 아니다. */
+    [[nodiscard]] FLinearColor ToSRGBEncoded() const
+    {
+        return {LinearToSRGB(R), LinearToSRGB(G), LinearToSRGB(B), A};
     }
 };
 

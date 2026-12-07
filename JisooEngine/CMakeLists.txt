@@ -259,6 +259,7 @@ if(BUILD_TESTING)
     add_test(NAME Jisoo.EditorSelection COMMAND JisooEngineTests --suite EditorSelection)
     add_test(NAME Jisoo.EditorViewportGrid COMMAND JisooEngineTests --suite EditorViewportGrid)
     add_test(NAME Jisoo.EditorViewportFocus COMMAND JisooEngineTests --suite EditorViewportFocus)
+    add_test(NAME Jisoo.DetailsTransformEditor COMMAND JisooEngineTests --suite DetailsTransformEditor)
     add_test(
         NAME JisooHeaderGenerator
         COMMAND "${Python3_EXECUTABLE}" "${JISOO_HEADER_GENERATOR}" --self-test

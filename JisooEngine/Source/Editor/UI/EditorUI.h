@@ -13,6 +13,7 @@ struct FEditorContext;
 class FRenderer;
 class FScene;
 class FViewport;
+class FDetailsPanel;
 class FViewportPanel;
 class FWorldOutlinerPanel;
 class UWorld;
@@ -72,6 +73,7 @@ private:
     UWorld* World = nullptr;
     std::unique_ptr<FViewportPanel> ViewportPanel;
     std::unique_ptr<FWorldOutlinerPanel> WorldOutlinerPanel;
+    std::unique_ptr<FDetailsPanel> DetailsPanel;
     std::vector<FViewportInputRegion> ViewportInputRegions;
     bool bWantsKeyboardCapture = false;
     bool bLastWindowFocused = false;

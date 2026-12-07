@@ -13,11 +13,11 @@
 
 ## 요약
 
-- Task 21개: 완료 5(E00·E01·E08·E10·E12), 진행중 0, 미진행 16.
+- Task 21개: 완료 7(E00·E01·E03·E08·E10·E12·E13), 진행중 0, 미진행 14.
 - 영역: A 편집 기반 2, B 배치·변환 6(E00 포함), C 화면 6, D Outliner·Component 5, E Play·장면 2.
 - **물체를 움직여 보는 가장 짧은 길:** E01 Selection → E03 Details Transform. 그다음 E04 클릭 선택 → E05 이동 기즈모.
 - 결정 필요: E02, E04, E05, E16. 승인 필요: E02, E05, E14. (E01·E08은 2026-12-07 승인)
-- 다음 병렬 후보: E03, E15.
+- 다음 병렬 후보: E15.
 
 ### 모든 Task의 공통 완료 조건
 
@@ -37,16 +37,16 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 16 |
+| 미진행 | 14 |
 | 진행중 | 0 |
-| 완료 | 5 |
+| 완료 | 7 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | E00 | B 배치·변환 | Actor 생성·삭제 UI (구 T27) | - | M | - | 완료 (수동 확인 대기) |
 | E01 | A 편집 기반 | 에디터 Context와 공용 Selection | - | S~M | 승인 완료 | 완료 (수동 확인 대기) |
 | E02 | A 편집 기반 | Undo·Redo | E01 | L | 결정·승인 | 미진행 |
-| E03 | B 배치·변환 | Details 패널 Transform 편집 | E01, T01 | M | - | 미진행 |
+| E03 | B 배치·변환 | Details 패널 Transform 편집 | E01, T01 | M | - | 완료 (수동 확인 대기) |
 | E04 | B 배치·변환 | Viewport 클릭 선택(피킹) | E01, T01 | M | 결정 | 미진행 |
 | E05 | B 배치·변환 | 이동 기즈모, 로컬·월드 전환 (구 T28 일부) | E01, T01 | M~L | 결정·승인 | 미진행 |
 | E06 | B 배치·변환 | 회전·스케일 기즈모 (구 T28 일부) | E05 | M | - | 미진행 |
@@ -56,7 +56,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | E10 | C 화면 | 카메라 보강(속도 조절·최소 툴바, F 포커스) | F 포커스만 E01 | S~M | - | 완료 (수동 확인 대기) |
 | E11 | C 화면 | Viewport 2·4분할 | - | M~L | - | 미진행 |
 | E12 | C 화면 | Frame 표시 (구 T26) | T02 | S~M | - | 완료 (수동 확인 대기) |
-| E13 | D Outliner·Component | 삭제·복제 단축키, 가시성 토글 | E01 | S~M | - | 구현 완료 (수동 확인 대기) |
+| E13 | D Outliner·Component | 삭제·복제 단축키, 가시성 토글 | E01 | S~M | - | 완료 (수동 확인 대기) |
 | E14 | D Outliner·Component | 이름 변경, 계층 표시 | E01 | M | 승인 | 미진행 |
 | E15 | D Outliner·Component | Component 목록·추가·삭제 | E01 | M | - | 미진행 |
 | E16 | D Outliner·Component | Component 속성 편집 (구 T17 속성 패널) | E03, E15 | M | 결정 | 미진행 |
@@ -88,10 +88,9 @@ E02(Undo)를 일찍 하면 이후 편집 기능이 처음부터 명령으로 기
 
 | 후보 | 시작 전 필요한 것 | 모델·추론 수준 | 겹칠 수 있는 곳 |
 |---|---|---|---|
-| E03 Details Transform | 없음 | Sonnet 5.5 medium | `EditorUI.*` (E15와) |
-| E15 Component 관리 | 없음 | Sonnet 5.5 medium | `EditorUI.*`, Details Panel (E03과) |
+| E15 Component 관리 | 없음 | Sonnet 5.5 medium | `EditorUI.*`, Details Panel |
 
-E03과 E15는 같은 Details Panel을 쓰므로 E03을 먼저 하는 편이 낫다. E04와 E05는 둘 다 Viewport 클릭 입력을 쓰므로 동시에 맡기지 않는다.
+E15는 E03이 만든 Details Panel을 쓴다. E04와 E05는 둘 다 Viewport 클릭 입력을 쓰므로 동시에 맡기지 않는다.
 
 ---
 
@@ -137,7 +136,7 @@ E03과 E15는 같은 Details Panel을 쓰므로 E03을 먼저 하는 편이 낫�
 - 크기: M
 
 ### E03 Details 패널 Transform 편집
-- 상태: 미진행
+- 상태: 완료 (수동 확인 대기: [testing.md](testing.md) "수동 확인: E03 Details Transform")
 - 목표: 오른쪽 Details 패널에서 선택 Actor의 Location·Rotation·Scale을 바꾼다.
 - 선행: E01, T01
 - 변경 범위: `Editor/UI`(새 Details Panel, DockSpace 배치), 테스트

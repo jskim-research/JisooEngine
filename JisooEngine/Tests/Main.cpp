@@ -19,6 +19,7 @@ void RegisterUploadPageAllocatorTests(FTestRunner& Runner);
 void RegisterEditorSelectionTests(FTestRunner& Runner);
 void RegisterEditorViewportGridTests(FTestRunner& Runner);
 void RegisterEditorViewportFocusTests(FTestRunner& Runner);
+void RegisterDetailsTransformEditorTests(FTestRunner& Runner);
 
 int main(int ArgumentCount, char* Arguments[])
 {
@@ -50,5 +51,6 @@ int main(int ArgumentCount, char* Arguments[])
     RegisterEditorSelectionTests(Runner);
     RegisterEditorViewportGridTests(Runner);
     RegisterEditorViewportFocusTests(Runner);
+    RegisterDetailsTransformEditorTests(Runner);
     return Runner.Run(Suite);
 }

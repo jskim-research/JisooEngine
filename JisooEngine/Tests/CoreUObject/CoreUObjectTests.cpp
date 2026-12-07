@@ -3,6 +3,7 @@
 
 #include "Runtime/CoreUObject/Class.h"
 #include "Runtime/CoreUObject/ObjectGlobals.h"
+#include "Runtime/CoreUObject/WeakObjectPtr.h"
 
 void RegisterCoreUObjectTests(FTestRunner& Runner)
 {
@@ -100,6 +101,80 @@ void RegisterCoreUObjectTests(FTestRunner& Runner)
             Test.Expect(ResolveObject(OriginalHandle) == nullptr, "이전 Serial로 새 객체를 해석하면 안 된다.");
 
             DestroyObject(Replacement);
+            FlushPendingDestroyObjects();
+        });
+
+    Runner.Add(
+        "CoreUObject.WeakPtrResolvesAliveObject",
+        [](FTestContext& Test)
+        {
+            ULifecycleTestObject* Object =
+                NewObject<ULifecycleTestObject>(nullptr, "WeakAlive");
+            const TWeakObjectPtr<ULifecycleTestObject> Weak(Object);
+            const TWeakObjectPtr<UObject> WeakBase = Weak;
+            const TWeakObjectPtr<ULifecycleTestObject> Empty;
+
+            Test.Expect(Weak.Get() == Object, "살아 있는 객체는 약한 참조로 해석되어야 한다.");
+            Test.Expect(WeakBase.Get() == Object, "기반 타입으로 변환한 약한 참조도 같은 객체를 가리켜야 한다.");
+            Test.Expect(Weak == TWeakObjectPtr<ULifecycleTestObject>(Object), "같은 객체의 약한 참조는 같아야 한다.");
+            Test.Expect(Empty.Get() == nullptr && !Empty.IsValid(), "빈 약한 참조는 nullptr로 해석되어야 한다.");
+
+            DestroyObject(Object);
+            FlushPendingDestroyObjects();
+        });
+
+    Runner.Add(
+        "CoreUObject.WeakPtrReturnsNullAfterDestroy",
+        [](FTestContext& Test)
+        {
+            ULifecycleTestObject* Object =
+                NewObject<ULifecycleTestObject>(nullptr, "WeakDestroy");
+            TWeakObjectPtr<ULifecycleTestObject> Weak(Object);
+
+            DestroyObject(Object);
+            Test.Expect(Weak.Get() == nullptr, "파괴 대기 객체는 약한 참조로 해석되면 안 된다.");
+            Test.Expect(Weak.IsAllocated(), "Flush 전에는 슬롯이 아직 할당되어 있어야 한다.");
+
+            FlushPendingDestroyObjects();
+            Test.Expect(Weak.Get() == nullptr, "해제된 객체는 약한 참조로 해석되면 안 된다.");
+            Test.Expect(!Weak.IsAllocated(), "Flush 뒤에는 슬롯이 해제되어야 한다.");
+        });
+
+    Runner.Add(
+        "CoreUObject.WeakPtrReturnsNullAfterSlotReuse",
+        [](FTestContext& Test)
+        {
+            ULifecycleTestObject* Original =
+                NewObject<ULifecycleTestObject>(nullptr, "WeakOriginal");
+            const TWeakObjectPtr<ULifecycleTestObject> Weak(Original);
+            DestroyObject(Original);
+            FlushPendingDestroyObjects();
+
+            ULifecycleTestObject* Replacement =
+                NewObject<ULifecycleTestObject>(nullptr, "WeakReplacement");
+            Test.Expect(
+                Replacement->GetHandle().Index == Weak.GetHandle().Index,
+                "해제된 슬롯을 재사용해야 한다.");
+            Test.Expect(Weak.Get() == nullptr, "재사용된 슬롯의 새 객체를 이전 약한 참조가 가리키면 안 된다.");
+            Test.Expect(!Weak.IsAllocated(), "이전 Serial의 약한 참조는 할당된 슬롯으로 보면 안 된다.");
+
+            DestroyObject(Replacement);
+            FlushPendingDestroyObjects();
+        });
+
+    Runner.Add(
+        "CoreUObject.WeakPtrReturnsNullOnTypeMismatch",
+        [](FTestContext& Test)
+        {
+            UObject* BaseObject = NewObject<UObject>(nullptr, "WeakBase");
+            const TWeakObjectPtr<ULifecycleTestObject> Mismatched(BaseObject->GetHandle());
+            const TWeakObjectPtr<UObject> Matched(BaseObject->GetHandle());
+
+            Test.Expect(Mismatched.Get() == nullptr, "대상의 실제 타입이 T가 아니면 nullptr이어야 한다.");
+            Test.Expect(!Mismatched.IsValid(), "타입이 맞지 않는 약한 참조는 유효하지 않아야 한다.");
+            Test.Expect(Matched.Get() == BaseObject, "타입이 맞는 약한 참조는 객체로 해석되어야 한다.");
+
+            DestroyObject(BaseObject);
             FlushPendingDestroyObjects();
         });
 }

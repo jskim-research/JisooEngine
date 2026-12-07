@@ -11,6 +11,10 @@
 | `CoreUObject.PendingDestroyStopsPublicResolve` | 파괴 요청된 객체가 공개 API에서 살아 있는 객체로 다시 해석되지 않도록 보장하기 위해 |
 | `CoreUObject.DestroyHooksRunExactlyOnce` | 중복 파괴 요청이 생명주기 Hook과 소멸자를 중복 실행하지 않도록 보장하기 위해 |
 | `CoreUObject.StaleHandleCannotResolveReusedSlot` | 재사용된 슬롯을 이전 Handle이 다른 객체로 오인하지 않도록 보장하기 위해 |
+| `CoreUObject.WeakPtrResolvesAliveObject` | `TWeakObjectPtr`가 살아 있는 객체를 타입 안전하게 해석하고 기반 타입 변환·빈 참조를 올바르게 다루는지 확인하기 위해 |
+| `CoreUObject.WeakPtrReturnsNullAfterDestroy` | 파괴 요청과 메모리 해제 이후 약한 참조가 `nullptr`로 해석되어 해제된 객체에 접근하지 않도록 보장하기 위해 |
+| `CoreUObject.WeakPtrReturnsNullAfterSlotReuse` | 슬롯이 재사용돼도 이전 약한 참조가 새 객체를 가리키지 않도록 Serial 검증을 보장하기 위해 |
+| `CoreUObject.WeakPtrReturnsNullOnTypeMismatch` | Handle의 실제 객체 타입이 `T`와 다르면 잘못된 타입의 포인터가 반환되지 않도록 보장하기 위해 |
 
 ## EngineLifecycle
 

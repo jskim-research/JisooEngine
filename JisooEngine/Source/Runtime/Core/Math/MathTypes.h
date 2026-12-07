@@ -16,7 +16,7 @@ namespace Math
     /** 일반적인 0 판정 허용치. 정규화·역행렬 특이 판정에 쓴다. */
     inline constexpr float SmallNumber = 1.0e-6f;
 
-    /** 누적 오차를 허용하는 비교 허용치. 테스트와 근사 동등 비교에 쓴다. 잠정 값이며 오차 정책 결정 시 확정한다. */
+    /** 누적 오차를 허용하는 비교 허용치. 테스트와 근사 동등 비교에 쓴다. SIMD를 도입하지 않는 결정과 함께 확정한 값이다. */
     inline constexpr float KindaSmallNumber = 1.0e-4f;
 
     [[nodiscard]] constexpr float DegreesToRadians(float Degrees)
@@ -156,7 +156,7 @@ struct FQuat
         return {Axis.X * Scale, Axis.Y * Scale, Axis.Z * Scale, std::cos(HalfRadians)};
     }
 
-    /** 정의는 파일 끝의 `EulerConvention`에 있다. 합성 순서는 미확정이며 잠정 순서를 쓴다. */
+    /** 정의는 파일 끝의 `EulerConvention`에 있다. 합성 순서는 Roll → Pitch → Yaw로 확정되었다. */
     [[nodiscard]] static FQuat FromRotator(const FRotator& Rotator);
 
     [[nodiscard]] constexpr float SizeSquared() const
@@ -449,11 +449,11 @@ inline FMatrix FQuat::ToRotationMatrix() const
 /**
  * Euler 회전 합성 순서의 단일 격리 지점.
  *
- * 상태: **미확정(잠정 권장안)**. 확정 전까지 FRotator↔FQuat 변환은 이 블록만 순서를 안다.
+ * 상태: **확정**(Roll → Pitch → Yaw). FRotator↔FQuat 변환은 이 블록만 순서를 안다.
  * 순서를 바꿀 때는 `FromRotator`와 `ToRotator` 두 함수만 함께 고친다.
  * 결정 문서: docs/ai/decisions/Euler 회전 합성 순서와 SIMD 사용 결정.md
  *
- * 잠정 순서: Roll(+X) → Pitch(+Y) → Yaw(+Z)를 이 순서로 적용한다
+ * 순서: Roll(+X) → Pitch(+Y) → Yaw(+Z)를 이 순서로 적용한다
  * (`Q = Roll * Pitch * Yaw`, 행렬 `Rx * Ry * Rz`). 월드 기준으로 Yaw를 마지막에 적용하므로
  * Yaw는 월드 Up 둘레, Pitch는 Yaw로 돌아간 Right 둘레가 된다.
  */

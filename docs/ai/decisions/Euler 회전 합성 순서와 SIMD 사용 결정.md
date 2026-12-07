@@ -4,18 +4,35 @@
 
 ## 현재 결정
 
-**상태: 미결정 (사용자 결정 대기)**
+**상태: 확정 (2026-12-07, 사용자 결정)**
 
-아래 두 항목은 사용자가 정한다. 확정되기 전까지 `docs/ai/coordinate-system.md`는 고치지 않는다. 구현은 잠정 권장안을 쓰며 확정으로 간주하지 않는다.
+1. **Euler 합성 순서: A안.** Roll(+X) → Pitch(+Y) → Yaw(+Z) 순으로 적용한다(`Q = Roll * Pitch * Yaw`, Yaw가 마지막이라 월드 Up 기준). Unreal과 같은 계열이며 기존 뷰포트 카메라 `Forward`식과 일치한다.
+2. **SIMD: A안.** 스칼라 구현을 유지하고 지금은 도입하지 않는다. 병목이 측정되면 부분 도입(B안)을 다시 검토한다.
+3. **오차 허용치 확정:** `SmallNumber = 1e-6`(0 판정, 정규화·특이 행렬), `KindaSmallNumber = 1e-4`(근사 비교).
+
+### Rotator와 짐벌락 처리 규칙
+
+- `FRotator`(Euler)는 입력·표시 경계에서만 쓴다. 저장·합성·보간은 `FQuat`으로 한다.
+- 짐벌락은 Pitch ±90도에서 Yaw와 Roll의 회전축이 겹쳐 생긴다. 내부 연산을 Quaternion으로 하면 이 문제를 피한다.
+- 다만 Quaternion을 Rotator로 되돌릴 때 Pitch ±90도 부근에서는 Yaw·Roll 분해가 모호하다. 구현된 규칙은 `|sin(Pitch)| > 0.999999`이면 Roll을 0으로 고정하고 Yaw가 두 회전을 합쳐 갖는 것이다. 같은 회전은 보존되지만 원래 입력한 Yaw·Roll 값은 복원되지 않을 수 있다.
+- 따라서 Rotator 값을 저장했다가 다시 읽어 쓰는 구조를 만들지 않는다. 편집기 표시 값은 Quaternion에서 계산한 결과로 본다.
+
+### Pitch 부호 확인
+
+양의 Pitch는 +Y축 둘레의 DirectXMath 회전이며 Forward(+X)가 -Z로 향한다(코가 아래). `coordinate-system.md`의 "양의 축 위에서 원점을 바라볼 때 시계 방향" 규칙(왼손 좌표계·행벡터)과 모순이 없다.
 
 ## 이미 구현된 규칙 (T01, 결정과 무관)
 
 - `FQuat A * B`는 A를 먼저, B를 나중에 적용한다. `Local = Scale * Rotation * Translation`과 같은 좌→우 순서이며 `ToRotationMatrix(A * B) == ToRotationMatrix(A) * ToRotationMatrix(B)`다.
 - 외부 각도는 도 단위(`FromAxisAngleDegrees`, `FRotator`). 양의 회전은 DirectXMath 부호다(+Z 90도: +X → +Y).
 - 4x4 역행렬은 부분 피벗 Gauss-Jordan이며 특이 행렬은 `TryInverse`가 실패를 보고한다.
-- 오차 허용치는 잠정으로 `SmallNumber = 1e-6`(0 판정), `KindaSmallNumber = 1e-4`(근사 비교)를 쓴다. 최종 정책은 아래 SIMD 결정과 함께 정한다.
+- 오차 허용치는 `SmallNumber = 1e-6`(0 판정), `KindaSmallNumber = 1e-4`(근사 비교)를 쓴다. 최종 정책은 아래 SIMD 결정과 함께 정한다.
 
-## 결정 1. Euler 합성 순서
+## 검토한 대안
+
+아래는 결정 전에 비교한 안이며, 선택은 위 "현재 결정"이다.
+
+### 결정 1. Euler 합성 순서
 
 `FRotator`(Pitch=+Y, Yaw=+Z, Roll=+X, 도)를 하나의 회전으로 합치는 순서다. 구현은 `MathTypes.h` 끝의 `EulerConvention::Compose`/`Decompose` 한 곳에 격리되어 있어, 순서를 바꿀 때 이 두 함수와 `Math.Rotator*` 테스트의 알려진 값만 고치면 된다.
 
@@ -27,7 +44,7 @@
 
 **권장: A.** 현재 카메라 규칙과 이미 일치하고 이동·카메라 중심 기능(T20~T21)에서 가장 단순하다. C의 "저장은 Quaternion" 원칙은 A와 함께 적용하는 것이 좋다.
 
-## 결정 2. SIMD 사용 여부
+### 결정 2. SIMD 사용 여부
 
 현재 `FVector`·`FQuat`·`FMatrix`는 순수 `float` 스칼라 구현이며 `FMatrix`는 정렬 요구가 없다.
 
@@ -41,5 +58,5 @@
 
 ## 재검토 조건
 
-- 확정되면 이 문서의 상태를 "확정"으로 바꾸고 `coordinate-system.md`의 "추후 확정할 규칙"과 Euler 설명을 갱신한다.
-- `implementation-revisit-list.md`의 Math·Euler 두 항목과 `STATUS.md` 핵심 결정을 함께 갱신한다.
+- 프로파일링으로 Math(행렬 곱·Culling 등)가 병목으로 측정되면 SIMD B안(연산 내부에서만 DirectXMath 사용)을 검토한다. 저장 레이아웃과 공개 API는 바꾸지 않는다.
+- 합성 순서를 바꿔야 하면 `EulerConvention::Compose`/`Decompose`와 `Math.Rotator*` 테스트의 알려진 값, `coordinate-system.md`를 함께 고친다.

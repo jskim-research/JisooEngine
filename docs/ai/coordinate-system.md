@@ -25,7 +25,7 @@ JisooEngine의 공간, 단위, 회전 및 행렬 규칙을 정의한다. 수학 
 
 양의 회전은 DirectXMath의 회전 부호 규칙을 따른다.
 
-Euler 회전의 합성 순서는 회전 API를 구현할 때 명시적으로 확정한다. 순서가 확정되기 전에는 호출부에서 암묵적인 Euler 합성 순서를 가정하지 않는다.
+Euler 회전(`FRotator`)은 **Roll → Pitch → Yaw 순으로 적용**한다(`Q = Roll * Pitch * Yaw`, 행렬 `Rx * Ry * Rz`). Yaw가 마지막이므로 월드 Up(+Z) 둘레이고, Pitch는 Yaw로 돌아간 Right 둘레다. 양의 Pitch는 Forward(+X)를 -Z로 향하게 하며(코가 아래) 위 방향 규칙과 모순이 없다. Rotator는 입력·표시 경계에서만 쓰고 저장·합성·보간은 Quaternion으로 한다. Pitch ±90도 부근에서 Quaternion을 Rotator로 되돌릴 때는 Roll을 0으로 고정하고 Yaw가 합쳐 갖는다. 근거는 [결정 문서](decisions/Euler%20회전%20합성%20순서와%20SIMD%20사용%20결정.md)를 따른다.
 
 ## 벡터와 행렬
 
@@ -72,7 +72,6 @@ float4 ClipPosition = mul(float4(LocalPosition, 1.0f), WorldViewProjection);
 
 다음 항목은 관련 시스템을 구현할 때 별도 그래픽스 컨벤션으로 확정한다.
 
-- Euler 회전 합성 순서
 - UV 원점
 - 삼각형 앞면의 winding
 - 에셋 가져오기 과정의 축과 단위 변환

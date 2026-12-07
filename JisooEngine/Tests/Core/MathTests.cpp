@@ -152,7 +152,7 @@ void RegisterMathTests(FTestRunner& Runner)
         "Math.RotatorQuaternionRoundTripAndKnownValues",
         [](FTestContext& Test)
         {
-            // 잠정 Euler 순서(Roll→Pitch→Yaw)에서의 알려진 값. 순서가 바뀌면 이 테스트도 함께 갱신한다.
+            // 확정된 Euler 순서(Roll→Pitch→Yaw)에서의 알려진 값. 순서가 바뀌면 이 테스트도 함께 갱신한다.
             Test.Expect(NearVector(FQuat::FromRotator({0.0f, 90.0f, 0.0f}).RotateVector({1.0f, 0.0f, 0.0f}), {0.0f, 1.0f, 0.0f}), "Yaw 90도는 +X를 +Y로 보내야 한다.");
             Test.Expect(NearVector(FQuat::FromRotator({90.0f, 0.0f, 0.0f}).RotateVector({0.0f, 0.0f, 1.0f}), {1.0f, 0.0f, 0.0f}), "Pitch 90도는 +Z를 +X로 보내야 한다.");
             Test.Expect(NearVector(FQuat::FromRotator({0.0f, 0.0f, 90.0f}).RotateVector({0.0f, 1.0f, 0.0f}), {0.0f, 0.0f, 1.0f}), "Roll 90도는 +Y를 +Z로 보내야 한다.");
@@ -188,12 +188,12 @@ void RegisterMathTests(FTestRunner& Runner)
         "Math.RotatorCompositionOrderIsIsolated",
         [](FTestContext& Test)
         {
-            // 합성 순서가 한 곳(EulerConvention)에서 정의됨을 확인한다. 잠정 순서: Q = Roll * Pitch * Yaw.
+            // 합성 순서가 한 곳(EulerConvention)에서 정의됨을 확인한다. 확정 순서: Q = Roll * Pitch * Yaw.
             const FQuat Expected =
                 FQuat::FromAxisAngleDegrees({1.0f, 0.0f, 0.0f}, 20.0f)
                 * FQuat::FromAxisAngleDegrees({0.0f, 1.0f, 0.0f}, 30.0f)
                 * FQuat::FromAxisAngleDegrees({0.0f, 0.0f, 1.0f}, 40.0f);
-            Test.Expect(SameRotation(FQuat::FromRotator({30.0f, 40.0f, 20.0f}), Expected), "FromRotator는 EulerConvention의 잠정 순서와 같은 합성이어야 한다.");
+            Test.Expect(SameRotation(FQuat::FromRotator({30.0f, 40.0f, 20.0f}), Expected), "FromRotator는 EulerConvention의 확정 순서와 같은 합성이어야 한다.");
             Test.Expect(SameRotation(EulerConvention::Compose({30.0f, 40.0f, 20.0f}), Expected), "Compose가 단일 정의 지점이어야 한다.");
         });
 }

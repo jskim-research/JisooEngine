@@ -2,7 +2,7 @@
 
 ## Math
 
-Quaternion·행렬·Rotator의 알려진 값과 항등식을 검증한다. Euler 합성 순서는 미확정이므로 Rotator 테스트의 알려진 값은 잠정 순서(Roll → Pitch → Yaw) 기준이며, 순서가 확정·변경되면 함께 갱신한다.
+Quaternion·행렬·Rotator의 알려진 값과 항등식을 검증한다. Euler 합성 순서는 Roll → Pitch → Yaw로 확정되었으며 Rotator 테스트의 알려진 값은 이 순서 기준이다. 순서를 바꾸면 함께 갱신한다.
 
 | 검증 항목 | 이유 |
 |---|---|

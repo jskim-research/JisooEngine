@@ -13,6 +13,7 @@ void RegisterViewportTests(FTestRunner& Runner);
 void RegisterInputTests(FTestRunner& Runner);
 void RegisterRendererTests(FTestRunner& Runner);
 void RegisterFrameTimerTests(FTestRunner& Runner);
+void RegisterUploadPageAllocatorTests(FTestRunner& Runner);
 
 int main(int ArgumentCount, char* Arguments[])
 {
@@ -38,5 +39,6 @@ int main(int ArgumentCount, char* Arguments[])
     RegisterInputTests(Runner);
     RegisterRendererTests(Runner);
     RegisterFrameTimerTests(Runner);
+    RegisterUploadPageAllocatorTests(Runner);
     return Runner.Run(Suite);
 }

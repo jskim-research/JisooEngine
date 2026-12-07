@@ -12,12 +12,11 @@ bool FFrameResource::Initialize(ID3D12Device* Device)
         return true;
     }
 
-    constexpr std::size_t DynamicUploadCapacity = 64 * 1024;
     if (Device == nullptr ||
         FAILED(Device->CreateCommandAllocator(
             D3D12_COMMAND_LIST_TYPE_DIRECT,
             IID_PPV_ARGS(&CommandAllocator))) ||
-        !DynamicUploadBuffer.Initialize(Device, DynamicUploadCapacity))
+        !DynamicUploadBuffer.Initialize(Device, DynamicUploadPageSize))
     {
         Shutdown();
         return false;
@@ -53,7 +52,12 @@ void FFrameResource::SetFenceValue(std::uint64_t Value) noexcept
     FenceValue = Value;
 }
 
-void FFrameResource::ResetDynamicUploadBuffer()
+void FFrameResource::BeginDynamicUpload(std::uint64_t CompletedFenceValue)
 {
-    DynamicUploadBuffer.Reset();
+    DynamicUploadBuffer.BeginFrame(CompletedFenceValue);
+}
+
+void FFrameResource::RetireDynamicUpload(std::uint64_t Value)
+{
+    DynamicUploadBuffer.Retire(Value);
 }

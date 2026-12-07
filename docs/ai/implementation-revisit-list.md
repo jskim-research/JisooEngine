@@ -78,10 +78,15 @@
 - [x] `FLinearColor`의 색 공간 변환 계약을 완성한다. (T09: `FromSRGB`·변환 함수와 셰이더 최종 출력 변환 추가, [아키텍처](architecture.md) "색 공간 계약")
 - [ ] Alpha Blend나 Texture·Post Process 도입 시 UNORM 타깃에 sRGB 인코딩 값이 저장되는 현재 방식을 재검토한다.
   - 혼합과 샘플링이 Linear에서 일어나도록 `_SRGB` View 분리(Scene용 RTV와 ImGui용 RTV) 또는 중간 Linear 타깃을 검토한다.
-- [ ] Dynamic Upload Buffer를 고정 단일 용량에서 프레임별 페이지 기반 선형 할당기로 확장한다.
+- [x] Dynamic Upload Buffer를 고정 단일 용량에서 프레임별 페이지 기반 선형 할당기로 확장한다. (T08 완료)
   - 각 요청은 현재 페이지에서 필요한 크기와 정렬만큼 sub-allocation한다.
   - 남은 공간이 부족하면 새 페이지를 사용하고, 기본 페이지보다 큰 단일 요청은 전용 대형 페이지로 처리한다.
   - Frame Fence 완료 전에는 페이지를 재사용하지 않으며, 할당 실패를 Draw 누락으로 숨기지 않고 진단한다.
+  - 메모: page 규칙은 Device 없는 `FUploadPageAllocator`(`Runtime/Render/D3D12`)가 계산하고 `FD3D12UploadBuffer`는 page마다 Upload Heap Buffer를 만든다. 회수 기준은 Slot의 Fence 대기와 별개로 `Fence->GetCompletedValue()`를 주입받으므로 대기가 빠져도 미완료 page는 재사용되지 않는다(`UploadPageAllocator.PageIsNotReusedBeforeFenceCompletes`). 실패는 원인·크기와 함께 `OutputDebugString`으로 남는다.
+- [ ] Dynamic Upload page 풀은 FrameResource Slot마다 따로 있고 기본 page(64KB)는 한 번 만들면 종료까지 보관한다(T08).
+  - 한 프레임에 정점이 일시적으로 많아지면 그만큼의 page가 계속 남는다. 메모리 사용이 측정되면 오래 쓰지 않은 page 해제나 Slot 간 공유 풀을 검토한다.
+  - 기본 page보다 큰 Batch는 매 프레임 전용 page를 만들고 Fence 완료 뒤 해제한다. 큰 정적 Geometry는 T10의 영구 GPU Buffer로 옮기는 것을 전제로 하며, 큰 동적 Batch가 잦아지면 전용 page 재사용이나 page 크기 조정을 검토한다.
+  - 직전 프레임이 Retire(Signal) 없이 끝나면 그 page는 제출되지 않은 것으로 보고 바로 회수한다. 현재는 `ExecuteCommandList` 실패 경로만 해당하며, Execute 성공 뒤 `Signal`이 실패하는 경우(Device 제거)는 고려하지 않았다.
 - [ ] Opaque `FMeshDrawCommand::SortKey`를 안정적인 `PSO → Material Binding → Mesh` 순서로 구성한다.
   - 포인터 주소가 아닌 Registry ID나 명시적인 안정 ID를 사용하고, 서로 다른 Material의 여러 Draw에서 상태 변경이 줄어드는지 검증한다.
 - [x] `FMeshPassPipeline`과 `FMeshPass` 계약으로 Pass 초기화·종료·relevance·순차 실행을 Renderer에서 분리한다.

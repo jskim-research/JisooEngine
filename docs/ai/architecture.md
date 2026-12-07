@@ -172,7 +172,7 @@ SceneProxy는 원본 Component 접근을 한 단계 감싸는 전달 객체나 �
 
 `FPrimitiveSceneProxy`는 Transform, Local/World Bounds, Visibility와 Cast Shadow를 공통으로 보관하고, 파생 Proxy가 `GatherMeshBatches`에서 Pass 독립적인 `FMeshBatch`를 제출한다. 현재 `FTriangleSceneProxy`는 CPU 정점 세 개와 단색 Opaque Material 입력을 보관한다. Renderer는 Visible Proxy의 Batch를 프레임 로컬 Collector에 한 번 모으고, `FMeshPassPipeline`은 등록된 Pass에 relevance를 질의해 Batch별 `FMeshPassMask`를 만든 뒤 등록 순서대로 Pass를 실행한다.
 
-현재 Dynamic Geometry는 Proxy가 소유한 CPU 정점의 `std::span`으로 표현하며 Processor가 해당 FrameResource의 선형 Upload Buffer에 복사한다. Upload Buffer는 Frame Slot의 Fence 완료 뒤에만 재사용한다. Static Mesh용 영구 GPU Buffer Handle과 범용 Material render reference는 Static Mesh·Material 구현 시 별도로 확정한다.
+현재 Dynamic Geometry는 Proxy가 소유한 CPU 정점의 `std::span`으로 표현하며 Processor가 해당 FrameResource의 Dynamic Upload page에 선형으로 복사한다. 요청은 현재 기본 page(64KB)에서 정렬을 맞춰 잘라 쓰고, 부족하면 다음 page로 넘어가며, 기본 page보다 큰 Batch는 전용 page를 받는다. page는 Signal한 Fence 값이 Queue에서 완료된 것을 확인한 뒤에만 재사용·해제하고, 할당 실패는 진단 로그로 남긴다. page 규칙은 Device 없는 `FUploadPageAllocator`가 계산하고 `FD3D12UploadBuffer`가 page마다 Upload Heap Buffer를 만든다. Static Mesh용 영구 GPU Buffer Handle과 범용 Material render reference는 Static Mesh·Material 구현 시 별도로 확정한다.
 
 각 `FMeshPass`는 영구 Root Signature·PSO의 초기화와 종료, relevance, Pass 시작 상태를 소유한다. `FMeshPass::Execute`는 관련 Batch만 Processor에 전달하고 Draw Command를 정렬한 뒤 Pass별 바인딩 캐시를 빈 상태로 시작해 기록한다. Pass는 RenderTarget·DepthStencil View, Viewport, Scissor와 Root Signature를 다시 설정하고 각 Draw Command는 PSO, Root Constants, Geometry와 Draw 인자를 다시 설정하므로 이전 Pass의 바인딩을 전제로 하지 않는다.
 

@@ -27,6 +27,15 @@ DirectX 12와 C++20으로 개발하는 Windows용 3D 게임 엔진이다. 엔진
 - 판단이 필요한 사항에 방안이 여럿(A, B 등)이면 사용자가 판단할 요소만 요약해 전달한다. 방안마다 장점·단점을 구분해 몇 줄로 적고, 권장안과 이유를 한 줄로 밝힌다. 구현 세부와 결과에 영향이 없는 차이는 적지 않는다. 대안은 "답변 방식"의 규칙대로 최대 3개다.
 - 판단을 기다리는 동안 그 결정에 의존하지 않는 부분은 계속 진행한다.
 
+## 병렬 Task의 branch 운영
+
+- 병렬로 진행하는 Task는 각각 main에서 딴 별도 로컬 branch에서 작업한다. 이름은 `task/T06-depth-target`처럼 `task/<Task ID>-<주제>`로 짓는다. 동시에 작업하면 저장소 밖 폴더(`C:\JisooEngine-wt\T<번호>`)에 `git worktree`를 만들어 쓴다. 병렬이 아닌 단일 Task는 worktree 없이 branch만 쓴다.
+- 수정 사항을 사용자가 직접 빌드해 확인해야 하면, 작업 완료 후 해당 branch를 체크아웃해 두고 변경은 모두 커밋해 작업 트리를 깨끗하게 둔다. 사용자가 바로 빌드·테스트할 수 있어야 한다.
+- worktree를 썼다면 사용자가 메인 작업 폴더(`C:\JisooEngine`)에서 확인할 수 있도록, 확인 전에 해당 worktree를 `git worktree remove`로 정리해 branch를 해제한 뒤 메인 폴더에서 그 branch로 전환해 둔다.
+- 작업 branch는 로컬에만 두고 push하지 않는다. push는 main에 merge된 것만 한다.
+- merge는 사용자가 각 작업을 모두 확인 완료한 뒤에만 진행한다. AI가 임의로 merge하지 않는다.
+- merge가 끝나면 해당 worktree와 branch를 정리한다(`git worktree remove`, `git branch -d`). 정리 전에 커밋되지 않은 변경이 없는지 확인한다.
+
 ## 테스트와 문서
 
 - 테스트를 추가·변경할 때는 검증 대상과 이유를 `docs/ai/testing.md`에 함께 반영한다.

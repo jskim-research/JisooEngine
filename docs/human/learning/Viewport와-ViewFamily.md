@@ -38,8 +38,9 @@ Layout은 무엇이 보이는가, Editor Engine은 언제·어떤 순서로, Cli
 - Renderer Main RenderTarget Handle(`Index + Generation`)에 연결된 단일 Viewport
 - 고정 Perspective Camera로 Family 1개·View 1개, ViewRect를 Pass의 Viewport·Scissor로 전달
 - ViewMode는 `Lit`만 실제 처리하고 `Wireframe`·`Depth`·`WorldNormal`은 후속 Pass용 값
+- Renderer는 Main·off-screen Target마다 같은 크기의 Depth를 함께 소유하고 생성·Resize·해제를 Color와 맞춘다(T06)
 
 ## 다음 확장
-off-screen Color·Depth Target과 SRV, 2·4분할 활성화, Grid·Gizmo·Selection, Wireframe·Depth·Normal Pass, Render Thread 시 프레임 요청을 값 패킷으로 복사.
+2·4분할 활성화, Grid·Gizmo·Selection, Wireframe·Depth·Normal Pass(Depth sampling 포함), Render Thread 시 프레임 요청을 값 패킷으로 복사.
 
 참고: UE `UnrealClient.cpp`(`FViewport::Draw`), `EditorViewportClient.cpp`, `SceneView.h`.

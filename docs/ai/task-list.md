@@ -30,9 +30,9 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 35 |
+| 미진행 | 34 |
 | 진행중 | 0 |
-| 완료 | 0 |
+| 완료 | 1 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
@@ -41,7 +41,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 미진행 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
-| T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 미진행 |
+| T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
 | T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 미진행 |
 | T09 | B 렌더링 | `FLinearColor` 색 공간 | - | S | - | 미진행 |
@@ -139,7 +139,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 ## B. 렌더링
 
 ### T06 Depth Target과 깊이 렌더링
-- 상태: 미진행
+- 상태: 완료
 - 목표: Viewport RenderTarget에 Depth를 추가해 겹친 메시의 가림이 올바르게 렌더되게 한다.
 - 선행: 없음
 - 변경 범위: `Runtime/Render/Target`, `Runtime/Render/D3D12`, `Runtime/Render/Mesh`(Opaque PSO Depth 상태), `Renderer.cpp`, 리사이즈 경로

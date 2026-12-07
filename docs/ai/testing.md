@@ -91,6 +91,11 @@ Renderer의 GPU Target 수명과 프레임 마지막 Overlay 계약을 실제 D3
 |---|---|
 | `Renderer.RenderTargetHandleRejectsReleasedGeneration` | Texture Target 해제 뒤 Slot을 재사용해도 Generation이 다른 이전 Handle로 새 자원과 SRV를 해석하지 못하도록 보장하기 위해 |
 | `Renderer.EndFrameRecordsFinalOverlayBeforePresent` | Scene 렌더 뒤의 선택적 UI Overlay가 임의 중간 Pass가 아니라 EndFrame 내부의 마지막 기록 단계로 실행되는지 확인하기 위해 |
+| `Renderer.TargetSlotOwnsDepthUntilRelease` | Main·off-screen Target이 Color와 같은 크기의 D32 Depth를 소유하고, 사용 직후 해제해도 Renderer가 Depth 참조를 반환하며, 이전 Generation이 재사용 Slot의 새 Depth를 해석하지 못하도록 보장하기 위해 |
+| `Renderer.TargetResizeRecreatesDepthWithHandle` | Texture Target Resize가 Handle을 유지한 채 Depth를 새 크기로 교체하고(같은 크기는 유지, 0 크기는 거부), SwapChain Resize가 Main Depth도 함께 교체해 Color·Depth 크기가 어긋나지 않는지 확인하기 위해 |
+| `Renderer.DepthTestOccludesRegardlessOfDrawOrder` | 서로 다른 깊이의 두 삼각형을 반대 순서로 그린 두 Target을 Readback해 가까운 쪽이 항상 보이고, 다음 Frame에 Depth가 다시 Clear되는지 확인하기 위해. Depth Test가 꺼지면 실패함을 확인했다 |
+
+Depth 관련 세 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12InfoQueue`의 오류·경고가 하나라도 있으면 실패한다. Release처럼 Debug Layer가 없으면 이 검사만 건너뛴다. Fence 대기 없이 자원을 해제하는 회귀는 GPU가 아직 실행 중일 때만 Debug Layer가 잡으므로, 작은 테스트 작업에서는 항상 재현되지 않는다.
 
 ## Input
 

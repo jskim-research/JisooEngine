@@ -87,3 +87,8 @@
 - [ ] Pass 수와 Batch 수가 커지면 현재의 양방향 전체 순회를 수집 시점의 Pass별 Batch 분배로 교체한다.
 - [ ] Shadow·Depth처럼 View와 Primitive 상태가 필요한 Pass를 추가할 때 `IsRelevant` 입력을 Batch 전용에서 View·Primitive relevance context로 확장한다.
 - [ ] Pass마다 Root Parameter와 Descriptor Binding 구성이 달라질 때 Root Constants slot 0을 전제하는 공통 Draw 기록 계약을 확장한다.
+- [ ] Target Depth를 `D32_FLOAT`·`DENY_SHADER_RESOURCE`로 고정하고 항상 `DEPTH_WRITE` 상태에 둔다(T06).
+  - Depth ViewMode·후처리처럼 Depth sampling이 필요해지면 `R32_TYPELESS` 자원, SRV와 `DEPTH_WRITE ↔ PIXEL_SHADER_RESOURCE` 전환을 추가한다.
+  - Stencil이 필요해지면 형식을 `D24_UNORM_S8_UINT` 또는 `D32_FLOAT_S8X24_UINT`로 다시 정한다. Reversed-Z 도입 여부는 Projection 정밀도 문제가 실제로 보일 때 결정한다.
+- [ ] Target 해제와 Resize가 `WaitForGpu`로 Queue 전체 완료를 기다린 뒤 Color·Depth를 교체한다(T06).
+  - Viewport 생성·Resize가 잦아져 CPU 정지가 측정되면 Fence 값과 함께 자원을 보관하는 지연 해제 Queue로 바꾼다.

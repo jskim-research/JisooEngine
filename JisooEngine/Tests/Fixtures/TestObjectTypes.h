@@ -26,6 +26,8 @@ public:
     [[nodiscard]] static int GetBeginDestroyCount();
     [[nodiscard]] static int GetFinishDestroyCount();
     [[nodiscard]] static int GetDestructorCount();
+    /** 마지막 BeginDestroy 호출 시점에 관찰한 객체 상태다. */
+    [[nodiscard]] static EObjectState GetStateObservedInBeginDestroy();
 
 protected:
     explicit ULifecycleTestObject(const FObjectInitializer& ObjectInitializer);
@@ -34,6 +36,7 @@ private:
     static int BeginDestroyCount;
     static int FinishDestroyCount;
     static int DestructorCount;
+    static EObjectState StateObservedInBeginDestroy;
 };
 
 UCLASS()

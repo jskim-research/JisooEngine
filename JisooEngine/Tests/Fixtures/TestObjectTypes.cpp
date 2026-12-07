@@ -6,6 +6,7 @@
 int ULifecycleTestObject::BeginDestroyCount = 0;
 int ULifecycleTestObject::FinishDestroyCount = 0;
 int ULifecycleTestObject::DestructorCount = 0;
+EObjectState ULifecycleTestObject::StateObservedInBeginDestroy = EObjectState::PendingConstruction;
 
 ULifecycleTestObject::ULifecycleTestObject(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
@@ -20,6 +21,7 @@ ULifecycleTestObject::~ULifecycleTestObject()
 void ULifecycleTestObject::BeginDestroy()
 {
     ++BeginDestroyCount;
+    StateObservedInBeginDestroy = GetState();
 }
 
 void ULifecycleTestObject::FinishDestroy()
@@ -42,6 +44,11 @@ int ULifecycleTestObject::GetBeginDestroyCount()
 int ULifecycleTestObject::GetFinishDestroyCount()
 {
     return FinishDestroyCount;
+}
+
+EObjectState ULifecycleTestObject::GetStateObservedInBeginDestroy()
+{
+    return StateObservedInBeginDestroy;
 }
 
 int ULifecycleTestObject::GetDestructorCount()

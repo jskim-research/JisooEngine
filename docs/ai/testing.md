@@ -54,6 +54,10 @@ World에서 Actor와 Component로 이어지는 실행·등록·파괴 생명주�
 | `EngineLifecycle.UnregisterKeepsWorldWhileOwnerIsPendingDestroy` | Owner 파괴 중에도 `OnUnregister`가 등록했던 World를 사용할 수 있도록 보장하기 위해 |
 | `EngineLifecycle.UnregisterKeepsWorldWhileWorldIsPendingDestroy` | World 연쇄 파괴 중에도 Component 정리가 등록 World 문맥에서 실행되는지 확인하기 위해 |
 | `EngineLifecycle.CascadeDestroyWaitsForChildren` | 부모 UObject가 자식 계층보다 먼저 해제되지 않도록 보장하기 위해 |
+| `EngineLifecycle.BeginDestroyedIsSetBeforeBeginDestroyCall` | `BeginDestroy` 실행 중 객체 상태가 `BeginDestroyed`라는 순서를 고정하기 위해 |
+| `EngineLifecycle.ActorGetWorldIsNullWhenWorldIsPendingDestroy` | World가 파괴 대기에 들어가면 `AActor::GetWorld()`가 `nullptr`이 되는 규칙을 고정하기 위해 |
+| `EngineLifecycle.PendingDestroyWorldRejectsSpawnAndBeginPlay` | 파괴 중 World에서 `SpawnActor`와 `BeginPlay`가 거부되는지 확인하기 위해 |
+| `EngineLifecycle.SpawnAfterWorldDestroyRequestIsRejected` | 파괴 요청 뒤 Flush 전의 World에 Actor가 생기지 않고 World가 정상 해제되는지 확인하기 위해 |
 
 ## SceneComponent
 

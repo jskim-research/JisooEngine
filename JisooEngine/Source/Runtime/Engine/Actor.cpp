@@ -15,7 +15,8 @@ AActor::~AActor() = default;
 
 UWorld* AActor::GetWorld() const
 {
-    return Cast<UWorld>(GetOuter());
+    UWorld* World = Cast<UWorld>(GetOuter());
+    return IsValid(World) ? World : nullptr;
 }
 
 bool AActor::DestroyComponent(UActorComponent* Component)

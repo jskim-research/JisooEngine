@@ -109,8 +109,9 @@ void FlushPendingDestroyObjects()
 
             if (Object->GetState() == EObjectState::PendingDestroy)
             {
-                Object->BeginDestroy();
+                // 오버라이드가 Super를 빠뜨려도 BeginDestroy가 다시 호출되지 않도록 상태 전이는 여기서 한다.
                 Object->SetState(EObjectState::BeginDestroyed);
+                Object->BeginDestroy();
             }
 
             if (!Object->IsReadyForFinishDestroy())

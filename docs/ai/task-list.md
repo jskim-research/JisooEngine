@@ -30,16 +30,16 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 33 |
+| 미진행 | 32 |
 | 진행중 | 0 |
-| 완료 | 5 |
+| 완료 | 6 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | T01 | A 기반 | Math 규칙 확정(Quaternion·역행렬·Euler) | - | M | 결정 | 완료 |
 | T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 완료 |
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 완료 |
-| T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
+| T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 완료 |
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
 | T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 (화면 가림 수동 확인은 T27 완료 후 재검증) |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
@@ -124,7 +124,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 재검토 목록: "`FObjectHandle`을 타입 안전한…". "`Component → Owner`와…"는 T25로 넘긴다.
 
 ### T04 World 파괴 중 정책 정리
-- 상태: 미진행
+- 상태: 완료
 - 목표: 파괴 중 World·Actor에 대한 접근 규칙을 명시하고 거부 동작을 구현한다.
 - 선행: 없음 (T03과 같은 파일을 건드리므로 동시에 맡기지 않는다)
 - 변경 범위: `Runtime/Engine/World.*`, `Actor.*`, `Runtime/CoreUObject/Object.*`, 테스트

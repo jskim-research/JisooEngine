@@ -32,6 +32,11 @@ bool FRenderer::Initialize(
     RenderTargetViewHeapDescription.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
     RenderTargetViewHeapDescription.NumDescriptors = MaxRenderTargetCount;
 
+    // DSV는 Main Target을 포함한 모든 Slot이 Slot Index 위치의 Descriptor 하나를 고정으로 사용한다.
+    D3D12_DESCRIPTOR_HEAP_DESC DepthStencilViewHeapDescription{};
+    DepthStencilViewHeapDescription.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    DepthStencilViewHeapDescription.NumDescriptors = MaxRenderTargetCount;
+
     D3D12_DESCRIPTOR_HEAP_DESC ShaderResourceViewHeapDescription{};
     ShaderResourceViewHeapDescription.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     ShaderResourceViewHeapDescription.NumDescriptors = MaxShaderResourceDescriptorCount;
@@ -40,6 +45,9 @@ bool FRenderer::Initialize(
     if (FAILED(Device.GetDevice()->CreateDescriptorHeap(
             &RenderTargetViewHeapDescription,
             IID_PPV_ARGS(&OwnedRenderTargetViewHeap))) ||
+        FAILED(Device.GetDevice()->CreateDescriptorHeap(
+            &DepthStencilViewHeapDescription,
+            IID_PPV_ARGS(&DepthStencilViewHeap))) ||
         FAILED(Device.GetDevice()->CreateDescriptorHeap(
             &ShaderResourceViewHeapDescription,
             IID_PPV_ARGS(&ShaderResourceViewHeap))))
@@ -50,6 +58,8 @@ bool FRenderer::Initialize(
 
     RenderTargetViewDescriptorSize = Device.GetDevice()->GetDescriptorHandleIncrementSize(
         D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    DepthStencilViewDescriptorSize = Device.GetDevice()->GetDescriptorHandleIncrementSize(
+        D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     ShaderResourceViewDescriptorSize = Device.GetDevice()->GetDescriptorHandleIncrementSize(
         D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     FreeShaderResourceDescriptorIndices.reserve(MaxShaderResourceDescriptorCount);
@@ -80,7 +90,8 @@ bool FRenderer::Initialize(
             Height) ||
         !MeshPassPipeline.Initialize({
             *Device.GetDevice(),
-            DXGI_FORMAT_R8G8B8A8_UNORM}))
+            ColorTargetFormat,
+            DepthTargetFormat}))
     {
         Shutdown();
         return false;
@@ -90,11 +101,18 @@ bool FRenderer::Initialize(
         Width,
         Height,
         D3D12_RESOURCE_STATE_PRESENT);
-    if (!MainRenderTargetHandle.IsSet())
+    FRenderTargetSlot* MainTarget = ResolveRenderTarget(MainRenderTargetHandle);
+    Microsoft::WRL::ComPtr<ID3D12Resource> MainDepthResource =
+        CreateDepthTargetResource(Width, Height);
+    if (MainTarget == nullptr || MainDepthResource == nullptr)
     {
         Shutdown();
         return false;
     }
+    BindDepthTargetResource(
+        *MainTarget,
+        MainRenderTargetHandle.Index,
+        std::move(MainDepthResource));
 
     bInitialized = true;
     return true;
@@ -203,6 +221,20 @@ D3D12_GPU_DESCRIPTOR_HANDLE FRenderer::GetRenderTargetShaderResourceView(
     return Target != nullptr ? Target->ShaderResourceViewGpu : D3D12_GPU_DESCRIPTOR_HANDLE{};
 }
 
+ID3D12Resource* FRenderer::GetRenderTargetColorResource(
+    FRenderTargetHandle Handle) const noexcept
+{
+    const FRenderTargetSlot* Target = ResolveRenderTarget(Handle);
+    return Target != nullptr ? Target->Resource : nullptr;
+}
+
+ID3D12Resource* FRenderer::GetRenderTargetDepthResource(
+    FRenderTargetHandle Handle) const noexcept
+{
+    const FRenderTargetSlot* Target = ResolveRenderTarget(Handle);
+    return Target != nullptr ? Target->DepthResource.Get() : nullptr;
+}
+
 bool FRenderer::BeginFrame()
 {
     if (!bInitialized || ActiveFrameResource != nullptr)
@@ -271,6 +303,7 @@ void FRenderer::RenderViewFamily(const FSceneViewFamily& ViewFamily)
                 *CommandList,
                 *ActiveFrameResource,
                 Target->RenderTargetView,
+                Target->DepthStencilView,
                 View.ViewRect.X,
                 View.ViewRect.Y,
                 View.ViewRect.Width,
@@ -371,7 +404,7 @@ bool FRenderer::Resize(std::uint32_t Width, std::uint32_t Height)
         return true;
     }
 
-    // ResizeBuffers 전에 BackBuffer를 참조하는 GPU 작업과 CPU 소유 참조를 모두 끝내야 한다.
+    // ResizeBuffers와 기존 Depth 해제 전에 두 자원을 참조하는 GPU 작업과 CPU 소유 참조를 모두 끝내야 한다.
     if (!CommandContext.WaitForGpu())
     {
         return false;
@@ -382,11 +415,19 @@ bool FRenderer::Resize(std::uint32_t Width, std::uint32_t Height)
         FrameResource.SetFenceValue(0);
     }
 
-    if (!SwapChain.Resize(Device.GetDevice(), Width, Height))
+    // 새 Depth를 먼저 만들어 실패해도 BackBuffer와 Depth 크기가 어긋난 상태를 남기지 않는다.
+    Microsoft::WRL::ComPtr<ID3D12Resource> NewDepthResource =
+        CreateDepthTargetResource(Width, Height);
+    if (NewDepthResource == nullptr ||
+        !SwapChain.Resize(Device.GetDevice(), Width, Height))
     {
         return false;
     }
 
+    BindDepthTargetResource(
+        *MainTarget,
+        MainRenderTargetHandle.Index,
+        std::move(NewDepthResource));
     MainTarget->Resource = nullptr;
     MainTarget->RenderTargetView = {};
     MainTarget->CurrentState = D3D12_RESOURCE_STATE_PRESENT;
@@ -481,6 +522,7 @@ void FRenderer::Shutdown()
     FreeShaderResourceDescriptorIndices.clear();
     AllocatedShaderResourceDescriptors.fill(false);
     ShaderResourceViewHeap.Reset();
+    DepthStencilViewHeap.Reset();
     OwnedRenderTargetViewHeap.Reset();
     MainRenderTargetHandle = {};
     SwapChain.Shutdown();
@@ -493,6 +535,7 @@ void FRenderer::Shutdown()
 
     ActiveFrameResource = nullptr;
     RenderTargetViewDescriptorSize = 0;
+    DepthStencilViewDescriptorSize = 0;
     ShaderResourceViewDescriptorSize = 0;
     NextRenderTargetGeneration = 0;
     bInitialized = false;
@@ -595,7 +638,7 @@ bool FRenderer::CreateOwnedRenderTargetResource(
     ResourceDescription.Height = Target.Height;
     ResourceDescription.DepthOrArraySize = 1;
     ResourceDescription.MipLevels = 1;
-    ResourceDescription.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    ResourceDescription.Format = ColorTargetFormat;
     ResourceDescription.SampleDesc.Count = 1;
     ResourceDescription.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
     ResourceDescription.Flags = D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
@@ -607,14 +650,20 @@ bool FRenderer::CreateOwnedRenderTargetResource(
     ClearValue.Color[2] = 0.085f;
     ClearValue.Color[3] = 1.0f;
 
+    // Color와 Depth를 모두 만든 뒤에만 Slot에 반영해 Resize 실패 시 기존 쌍을 그대로 유지한다.
     Microsoft::WRL::ComPtr<ID3D12Resource> NewResource;
-    if (FAILED(Device.GetDevice()->CreateCommittedResource(
+    Microsoft::WRL::ComPtr<ID3D12Resource> NewDepthResource;
+    if (SUCCEEDED(Device.GetDevice()->CreateCommittedResource(
             &HeapProperties,
             D3D12_HEAP_FLAG_NONE,
             &ResourceDescription,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
             &ClearValue,
             IID_PPV_ARGS(&NewResource))))
+    {
+        NewDepthResource = CreateDepthTargetResource(Target.Width, Target.Height);
+    }
+    if (NewDepthResource == nullptr)
     {
         if (bNeedsShaderResourceDescriptor)
         {
@@ -647,7 +696,73 @@ bool FRenderer::CreateOwnedRenderTargetResource(
     Target.OwnedResource = std::move(NewResource);
     Target.Resource = Target.OwnedResource.Get();
     Target.CurrentState = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    BindDepthTargetResource(Target, SlotIndex, std::move(NewDepthResource));
     return true;
+}
+
+Microsoft::WRL::ComPtr<ID3D12Resource> FRenderer::CreateDepthTargetResource(
+    std::uint32_t Width,
+    std::uint32_t Height) const
+{
+    if (Device.GetDevice() == nullptr || Width == 0 || Height == 0)
+    {
+        return nullptr;
+    }
+
+    D3D12_HEAP_PROPERTIES HeapProperties{};
+    HeapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
+
+    // Depth는 Shader에서 읽지 않으므로 SRV 없이 DENY_SHADER_RESOURCE로 만들어 DEPTH_WRITE 상태에 고정한다.
+    D3D12_RESOURCE_DESC ResourceDescription{};
+    ResourceDescription.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+    ResourceDescription.Width = Width;
+    ResourceDescription.Height = Height;
+    ResourceDescription.DepthOrArraySize = 1;
+    ResourceDescription.MipLevels = 1;
+    ResourceDescription.Format = DepthTargetFormat;
+    ResourceDescription.SampleDesc.Count = 1;
+    ResourceDescription.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+    ResourceDescription.Flags =
+        D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL |
+        D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
+
+    D3D12_CLEAR_VALUE ClearValue{};
+    ClearValue.Format = DepthTargetFormat;
+    ClearValue.DepthStencil.Depth = 1.0f;
+    ClearValue.DepthStencil.Stencil = 0;
+
+    Microsoft::WRL::ComPtr<ID3D12Resource> DepthResource;
+    if (FAILED(Device.GetDevice()->CreateCommittedResource(
+            &HeapProperties,
+            D3D12_HEAP_FLAG_NONE,
+            &ResourceDescription,
+            D3D12_RESOURCE_STATE_DEPTH_WRITE,
+            &ClearValue,
+            IID_PPV_ARGS(&DepthResource))))
+    {
+        return nullptr;
+    }
+    return DepthResource;
+}
+
+void FRenderer::BindDepthTargetResource(
+    FRenderTargetSlot& Target,
+    std::uint32_t SlotIndex,
+    Microsoft::WRL::ComPtr<ID3D12Resource> DepthResource)
+{
+    Target.DepthStencilView = GetOwnedDepthStencilView(SlotIndex);
+
+    D3D12_DEPTH_STENCIL_VIEW_DESC DepthStencilViewDescription{};
+    DepthStencilViewDescription.Format = DepthTargetFormat;
+    DepthStencilViewDescription.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+    DepthStencilViewDescription.Flags = D3D12_DSV_FLAG_NONE;
+    Device.GetDevice()->CreateDepthStencilView(
+        DepthResource.Get(),
+        &DepthStencilViewDescription,
+        Target.DepthStencilView);
+
+    // 이전 Depth는 호출자가 GPU 완료를 기다린 뒤 이 대입으로 해제된다.
+    Target.DepthResource = std::move(DepthResource);
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE FRenderer::GetOwnedRenderTargetView(
@@ -662,9 +777,22 @@ D3D12_CPU_DESCRIPTOR_HANDLE FRenderer::GetOwnedRenderTargetView(
     return Handle;
 }
 
+D3D12_CPU_DESCRIPTOR_HANDLE FRenderer::GetOwnedDepthStencilView(
+    std::uint32_t SlotIndex) const noexcept
+{
+    D3D12_CPU_DESCRIPTOR_HANDLE Handle{};
+    if (DepthStencilViewHeap != nullptr)
+    {
+        Handle = DepthStencilViewHeap->GetCPUDescriptorHandleForHeapStart();
+        Handle.ptr += static_cast<SIZE_T>(SlotIndex) * DepthStencilViewDescriptorSize;
+    }
+    return Handle;
+}
+
 bool FRenderer::PrepareRenderTarget(FRenderTargetSlot& Target)
 {
-    if (Target.Resource == nullptr || Target.RenderTargetView.ptr == 0)
+    if (Target.Resource == nullptr || Target.RenderTargetView.ptr == 0 ||
+        Target.DepthResource == nullptr || Target.DepthStencilView.ptr == 0)
     {
         return false;
     }
@@ -683,10 +811,19 @@ bool FRenderer::PrepareRenderTarget(FRenderTargetSlot& Target)
         return true;
     }
 
+    // 같은 프레임의 여러 Family·View는 Target 전체를 한 번만 Clear한 Color·Depth를 공유한다.
     constexpr float ClearColor[] = {0.035f, 0.055f, 0.085f, 1.0f};
-    CommandContext.GetCommandList()->ClearRenderTargetView(
+    ID3D12GraphicsCommandList* CommandList = CommandContext.GetCommandList();
+    CommandList->ClearRenderTargetView(
         Target.RenderTargetView,
         ClearColor,
+        0,
+        nullptr);
+    CommandList->ClearDepthStencilView(
+        Target.DepthStencilView,
+        D3D12_CLEAR_FLAG_DEPTH,
+        1.0f,
+        0,
         0,
         nullptr);
     Target.bUsedThisFrame = true;

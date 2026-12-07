@@ -8,6 +8,7 @@
 #include <vector>
 
 class FInputFrame;
+struct FEditorContext;
 class FRenderer;
 class FScene;
 class FViewport;
@@ -23,7 +24,8 @@ struct ID3D12GraphicsCommandList;
 class FEditorUI
 {
 public:
-    FEditorUI();
+    /** Context는 Panel에 참조로 전달하므로 이 객체보다 오래 살아야 한다. */
+    explicit FEditorUI(FEditorContext& InContext);
     ~FEditorUI();
 
     FEditorUI(const FEditorUI&) = delete;
@@ -58,6 +60,7 @@ private:
     void BuildDockSpace();
     void RecordFinalOverlay(ID3D12GraphicsCommandList* CommandList);
 
+    FEditorContext& Context;
     FRenderer* Renderer = nullptr;
     UWorld* World = nullptr;
     std::unique_ptr<FViewportPanel> ViewportPanel;

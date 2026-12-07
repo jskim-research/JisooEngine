@@ -44,7 +44,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | E00 | B 배치·변환 | Actor 생성·삭제 UI (구 T27) | - | M | - | 완료 (수동 확인 대기) |
-| E01 | A 편집 기반 | 에디터 Context와 공용 Selection | - | S~M | 승인 완료 | 진행중 |
+| E01 | A 편집 기반 | 에디터 Context와 공용 Selection | - | S~M | 승인 완료 | 완료 (수동 확인 대기) |
 | E02 | A 편집 기반 | Undo·Redo | E01 | L | 결정·승인 | 미진행 |
 | E03 | B 배치·변환 | Details 패널 Transform 편집 | E01, T01 | M | - | 미진행 |
 | E04 | B 배치·변환 | Viewport 클릭 선택(피킹) | E01, T01 | M | 결정 | 미진행 |
@@ -100,7 +100,7 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 ## A. 편집 기반
 
 ### E01 에디터 Context와 공용 Selection — **승인 완료**
-- 상태: 진행중
+- 상태: 완료 (수동 확인 대기)
 - 목표: 에디터 전체가 공유하는 상태를 담는 `FEditorContext`를 만들고, 첫 항목으로 지금 World Outliner 안에만 있는 선택을 옮겨 Outliner·Details·Viewport가 함께 쓰게 한다.
 - 선행: 없음
 - 설계 방향(2026-12-07 사용자 제안): `FEditorEngine`이 `FEditorContext`를 소유하고 `FEditorUI`와 Panel·Viewport에는 참조를 넘긴다. 처음에는 Selection(작은 `FEditorSelection` 타입)만 담고, Undo(E02)·기즈모 설정(E05·E07)·Play 상태(E18)는 해당 Task에서 추가한다.

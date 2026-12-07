@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Editor/Engine/EditorContext.h"
 #include "Editor/Engine/EditorViewportInputRouting.h"
 #include "Runtime/Engine/Engine.h"
 
@@ -27,6 +28,8 @@ protected:
     void OnWindowResized(std::uint32_t Width, std::uint32_t Height) override;
 
 private:
+    // EditorUI가 참조하므로 EditorUI보다 먼저 선언해 나중에 파괴한다.
+    FEditorContext EditorContext;
     std::unique_ptr<FEditorUI> EditorUI;
     FEditorViewportInputRouting ViewportInputRouting;
 };

@@ -12,6 +12,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - Main·off-screen Target마다 Depth를 두고 Opaque Pass가 Depth Test·Write로 가림 처리(T06)
 - View Frustum Culling(화면 밖 Proxy는 MeshBatch 수집에서만 제외)과 앞면 winding(CW)·Back Cull(T05)
 - Editor: 단일 뷰포트(2·4분할 구조만 있고 미활성), 입력 라우팅, 비행 카메라, ImGui UI, World Outliner에서 색·위치를 지정한 삼각형 Actor 생성·삭제(T27)
+- Editor 공용 선택: `FEditorContext`의 단일 선택, 파괴된 Actor는 자동으로 빔(E01, 수동 확인 대기)
 - 프레임 제어: VSync + 고해상도 Waitable Timer 상한, Delta 상한 0.1초(`FFrameTimer`)
 - Dynamic Upload: FrameResource마다 64KB page 선형 할당, 초과 시 다음 page, 큰 Batch는 전용 page, Fence 완료 전 재사용 없음, 실패는 진단 로그(T08)
 - 색 공간 계약: `FLinearColor`는 Linear, sRGB 입력은 `FromSRGB`, sRGB 인코딩은 셰이더 최종 출력에서만([아키텍처](docs/ai/architecture.md))
@@ -30,6 +31,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 | 색은 Linear로 계산하고 최종 출력에서만 sRGB로 인코딩한다 | 조명·혼합을 올바른 공간에서 하고 ImGui와 BackBuffer 포맷을 공유하기 위해 | [아키텍처](docs/ai/architecture.md) |
 | 충돌은 Jolt Physics를 질의 전용으로 채택한다 | 벽 주행 검증에서 충돌 정확도를 검증된 라이브러리에 맡기고 이동 제어에 집중하기 위해 | [결정](docs/ai/decisions/충돌%20라이브러리와%20충돌체%20형태%20결정.md) |
 | 삼각형 앞면은 화면 기준 CW, Opaque PSO는 Back Cull | D3D 기본이자 Unreal과 같아 왼손 좌표계와 가져오기 규칙이 단순해서 | [결정](docs/ai/decisions/삼각형%20앞면%20winding과%20Cull%20Mode%20결정.md) |
+| 에디터 공용 상태는 `FEditorEngine`이 소유한 `FEditorContext`에 둔다 | Panel·Viewport가 서로나 UI에 의존하지 않고 선택을 공유하기 위해 | [결정](docs/ai/decisions/에디터%20Context와%20공용%20Selection%20결정.md) |
 | 코드 주석은 Epic 방식의 한글로 쓴다 | 코드로 알기 어려운 의도·계약만 남기고 빠르게 학습하기 위해 | [결정](docs/ai/decisions/Epic%20Games%20방식%20한글%20코드%20주석%20결정.md) |
 
 ## 남은 문제 (임시 구현)

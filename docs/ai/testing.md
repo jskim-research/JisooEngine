@@ -185,6 +185,24 @@ Depth 결과는 실제 화면 픽셀로만 확인할 수 있어 사람이 본다
 4. 생성 순서를 바꿔 반복한다. 두 Actor를 `Destroy Selected`로 지우고 먼 쪽(파랑, X=400)을 먼저, 가까운 쪽(빨강, X=200)을 나중에 만든다. 결과가 같아야 한다.
 5. 삭제 확인: 목록에서 Actor를 선택하고 `Destroy Selected`를 누르면 목록과 화면에서 사라진다.
 
+## EditorSelection
+
+Editor 공용 선택(`Editor/Engine/EditorSelection`)을 ImGui 없이 검증한다. 여러 Panel이 같은 선택을 읽으므로 상태 계약을 고정한다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `EditorSelection.SelectReplacesAndClears` | 선택·교체·해제(nullptr 선택 포함)가 항상 Actor 하나 또는 빈 상태가 되고 빈 선택이 nullptr을 선택으로 보지 않는지 확인하기 위해 |
+| `EditorSelection.DestroyedActorReadsAsEmpty` | 파괴 대기와 메모리 해제 뒤 선택이 자동으로 비고 이후 생성한 Actor가 선택을 이어받지 않도록 보장하기 위해 |
+
+### 수동 확인: E01 Outliner 선택 (자동화하지 않음)
+
+`JisooGame\RunEditor.bat`로 실행한다.
+
+1. World Outliner에서 Actor를 클릭하면 강조되고, 다른 Actor를 클릭하면 강조가 옮겨간다.
+2. `Spawn Triangle`로 만든 Actor가 바로 선택된다.
+3. `Destroy Selected`로 지우면 선택이 비고 버튼이 비활성화된다.
+4. World Outliner를 닫고 Window 메뉴로 다시 열면 선택은 유지되고 검색어는 비워진다.
+
 ## Input
 
 플랫폼 이벤트의 프레임 상태화와 Keyboard·Pointer 입력 대상 분리 계약을 검증한다.

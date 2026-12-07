@@ -97,7 +97,10 @@ void FreeImGuiDescriptor(
 
 }
 
-FEditorUI::FEditorUI() = default;
+FEditorUI::FEditorUI(FEditorContext& InContext)
+    : Context(InContext)
+{
+}
 
 FEditorUI::~FEditorUI()
 {
@@ -159,7 +162,7 @@ bool FEditorUI::Initialize(
     Renderer = &InRenderer;
     World = InWorld;
     ViewportPanel = std::move(NewViewportPanel);
-    WorldOutlinerPanel = std::make_unique<FWorldOutlinerPanel>();
+    WorldOutlinerPanel = std::make_unique<FWorldOutlinerPanel>(Context);
     bInitialized = true;
     return true;
 }

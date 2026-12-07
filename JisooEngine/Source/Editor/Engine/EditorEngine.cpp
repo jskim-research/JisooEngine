@@ -29,7 +29,7 @@ bool FEditorEngine::Initialize(const FEngineInitParams& InitParams)
 
     const std::vector<UWorld*> ActiveWorlds = GetWorlds();
     FRenderer* FrameRenderer = GetRenderer();
-    auto NewEditorUI = std::make_unique<FEditorUI>();
+    auto NewEditorUI = std::make_unique<FEditorUI>(EditorContext);
     if (ActiveWorlds.empty() || FrameRenderer == nullptr || !NewEditorUI->Initialize(
             *FrameRenderer,
             ActiveWorlds.front()->GetScene(),

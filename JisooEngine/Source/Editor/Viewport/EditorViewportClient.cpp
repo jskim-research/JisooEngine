@@ -23,6 +23,15 @@ void FEditorViewportClient::ProcessInput(const FInputFrame& InputFrame, float De
                 static_cast<float>(InputFrame.GetPointerDeltaX()) * LookSensitivityDegreesPerPixel,
             360.0f);
         SetCameraRotationDegrees(PitchDegrees, YawDegrees);
+
+        // 고해상도 휠은 한 칸보다 작은 값을 보내므로 칸 수를 지수로 써서 나눠 받아도 같은 결과가 되게 한다.
+        const float WheelNotches = InputFrame.GetWheelDelta();
+        if (WheelNotches != 0.0f)
+        {
+            const float StepPerNotch = WheelNotches > 0.0f ? 1.1f : 0.9f;
+            SetMovementSpeed(
+                MovementSpeedCentimetersPerSecond * std::pow(StepPerNotch, std::abs(WheelNotches)));
+        }
     }
 
     FVector MovementDirection{};
@@ -64,4 +73,18 @@ void FEditorViewportClient::ProcessInput(const FInputFrame& InputFrame, float De
     const float Distance = MovementSpeedCentimetersPerSecond * DeltaSeconds;
     const float Scale = Distance / std::sqrt(LengthSquared);
     SetCameraPosition(GetCameraPosition() + MovementDirection * Scale);
+}
+
+void FEditorViewportClient::SetMovementSpeed(float CentimetersPerSecond) noexcept
+{
+    if (!std::isnan(CentimetersPerSecond))
+    {
+        MovementSpeedCentimetersPerSecond =
+            (std::clamp)(CentimetersPerSecond, MinMovementSpeed, MaxMovementSpeed);
+    }
+}
+
+float FEditorViewportClient::GetMovementSpeed() const noexcept
+{
+    return MovementSpeedCentimetersPerSecond;
 }

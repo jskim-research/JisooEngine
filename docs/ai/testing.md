@@ -115,9 +115,22 @@ Viewport 출력 표면, Client 호출 경계와 Editor Layout의 초기 확장 �
 | `Viewport.EditorLayoutStartsWithSingleVisibleSlot` | 초기에는 Slot 0만 생성하면서 최대 네 Slot의 Layout 구조, Single 표시 계약과 초기 Active Viewport를 함께 유지하는지 확인하기 위해 |
 | `Viewport.EditorCameraMovesWithHeldKeys` | Editor 카메라 이동이 지속 키 상태, cm/s 속도와 DeltaSeconds를 함께 반영하는지 확인하기 위해 |
 | `Viewport.EditorCameraRotatesWhileRightMouseHeld` | 우클릭 중 Pointer Delta만 Editor 카메라의 Yaw·Pitch로 해석하는지 확인하기 위해 |
+| `Viewport.EditorCameraWheelStepsSpeedWhileRightMouseHeld` | 우클릭 중 휠 한 칸이 현재 속도의 10%를 올리거나 내리고(여러 칸은 반복 적용), 바뀐 속도가 이동에 쓰이는지 확인하기 위해 |
+| `Viewport.EditorCameraSpeedIsClamped` | 휠과 직접 지정(툴바 경로) 모두 속도가 상·하한 안에 머물고 NaN이 속도를 오염시키지 않도록 보장하기 위해 |
+| `Viewport.EditorCameraIgnoresWheelWithoutRightMouse` | 우클릭 없는 휠이 속도를 바꾸거나 카메라를 앞뒤로 옮기지(dolly) 않도록 보장하기 위해 |
+| `Viewport.RoutedWheelReachesEditorCamera` | Routing과 `FInputRouter`를 거친 휠이 Capture 중인 Editor Client에 한 번 전달되고, Image 밖(툴바)에서 누른 우클릭은 카메라 조작이 되지 않는지 확인하기 위해 |
 | `Viewport.CameraRotationAffectsViewMatrix` | +X Forward, +Y Right, +Z Up 규칙에 맞게 카메라 회전이 ViewMatrix 축을 변경하는지 확인하기 위해 |
 | `Viewport.InputRoutingMaintainsActiveHoverAndCapturePolicy` | 두 Viewport 사이에서 Click이 Active와 Capture를 정하고 Drag·Release 동안 Capture를 유지하며 ImGui Keyboard 점유를 존중하는지 확인하기 위해 |
 | `Viewport.InputRoutingDropsCaptureWhenViewportDisappears` | Capture된 Viewport가 닫히거나 Region에서 사라졌을 때 만료된 Client 대신 현재 Hover 대상을 선택하는지 확인하기 위해 |
+
+### 수동 확인: E10 카메라 속도와 툴바 (자동화하지 않음)
+
+ImGui 배치와 조작감은 화면에서만 알 수 있다. `JisooGame\RunEditor.bat`로 실행한다.
+
+1. Viewport 위쪽에 `Camera Speed` 줄이 있고 화면 이미지가 그 아래에서 잘리거나 스크롤되지 않는지 확인한다.
+2. 우클릭을 누른 채 휠을 올리고 내려 표시값과 WASD 속도가 함께 바뀌는지, 우클릭 없이 휠을 돌리면 아무 변화가 없는지 확인한다.
+3. 슬라이더를 드래그하거나 Ctrl+클릭해 값을 입력해도 카메라가 회전·이동하지 않는지 확인한다.
+4. 창 크기를 바꾼 뒤에도 이미지 비율이 유지되는지 확인한다.
 
 ## Renderer
 

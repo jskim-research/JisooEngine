@@ -7,12 +7,14 @@
 #include "Runtime/Engine/Viewport/SceneView.h"
 #include "Runtime/Engine/Viewport/Viewport.h"
 #include "Runtime/Engine/Viewport/ViewportClient.h"
+#include "Runtime/Input/InputRouter.h"
 #include "Runtime/Input/InputSystem.h"
 #include "Runtime/Render/Renderer.h"
 #include "Runtime/Render/Scene/Scene.h"
 
 #include <cmath>
 #include <array>
+#include <limits>
 #include <vector>
 
 namespace
@@ -49,6 +51,21 @@ namespace
         FInputEvent Event;
         Event.Type = Type;
         Event.Key = Key;
+        InputSystem.EnqueueInputEvent(Event);
+    }
+
+    void EnqueueFocusEvent(FInputSystem& InputSystem)
+    {
+        FInputEvent Event;
+        Event.Type = EInputEventType::FocusGained;
+        InputSystem.EnqueueInputEvent(Event);
+    }
+
+    void EnqueueWheelEvent(FInputSystem& InputSystem, float Notches)
+    {
+        FInputEvent Event;
+        Event.Type = EInputEventType::PointerWheel;
+        Event.WheelDelta = Notches;
         InputSystem.EnqueueInputEvent(Event);
     }
 }
@@ -177,6 +194,121 @@ void RegisterViewportTests(FTestRunner& Runner)
 
             Test.Expect(IsNearlyEqual(Client.GetCameraYawDegrees(), 15.0f), "우클릭을 놓은 뒤 Pointer Delta는 Yaw를 바꾸면 안 된다.");
             Test.Expect(IsNearlyEqual(Client.GetCameraPitchDegrees(), -30.0f), "우클릭을 놓은 뒤 Pointer Delta는 Pitch를 바꾸면 안 된다.");
+        });
+
+    Runner.Add(
+        "Viewport.EditorCameraWheelStepsSpeedWhileRightMouseHeld",
+        [](FTestContext& Test)
+        {
+            FInputSystem InputSystem;
+            EnqueueFocusEvent(InputSystem);
+            EnqueueKeyEvent(InputSystem, EInputEventType::KeyDown, EInputKey::MouseRight);
+            EnqueueWheelEvent(InputSystem, 1.0f);
+            InputSystem.AdvanceFrame();
+
+            FEditorViewportClient Client;
+            Client.ProcessInput(InputSystem.GetCurrentFrame(), 0.0f);
+            Test.Expect(IsNearlyEqual(Client.GetMovementSpeed(), 550.0f), "휠 한 칸 올림은 현재 속도의 10%를 더해야 한다.");
+
+            EnqueueWheelEvent(InputSystem, -1.0f);
+            InputSystem.AdvanceFrame();
+            Client.ProcessInput(InputSystem.GetCurrentFrame(), 0.0f);
+            Test.Expect(IsNearlyEqual(Client.GetMovementSpeed(), 495.0f), "휠 한 칸 내림은 현재 속도의 10%를 빼야 한다.");
+
+            EnqueueWheelEvent(InputSystem, 2.0f);
+            EnqueueKeyEvent(InputSystem, EInputEventType::KeyDown, EInputKey::W);
+            InputSystem.AdvanceFrame();
+            Client.ProcessInput(InputSystem.GetCurrentFrame(), 1.0f);
+            Test.Expect(IsNearlyEqual(Client.GetMovementSpeed(), 598.95f), "한 프레임의 두 칸은 10%를 두 번 적용해야 한다.");
+            Test.Expect(IsNearlyEqual(Client.GetCameraPosition().X, 598.95f), "바뀐 속도가 같은 프레임 이동에 적용되어야 한다.");
+        });
+
+    Runner.Add(
+        "Viewport.EditorCameraSpeedIsClamped",
+        [](FTestContext& Test)
+        {
+            FInputSystem InputSystem;
+            EnqueueFocusEvent(InputSystem);
+            EnqueueKeyEvent(InputSystem, EInputEventType::KeyDown, EInputKey::MouseRight);
+            EnqueueWheelEvent(InputSystem, 1000.0f);
+            InputSystem.AdvanceFrame();
+
+            FEditorViewportClient Client;
+            Client.ProcessInput(InputSystem.GetCurrentFrame(), 0.0f);
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::MaxMovementSpeed, "휠을 많이 올려도 최대 속도를 넘으면 안 된다.");
+
+            EnqueueWheelEvent(InputSystem, -1000.0f);
+            InputSystem.AdvanceFrame();
+            Client.ProcessInput(InputSystem.GetCurrentFrame(), 0.0f);
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::MinMovementSpeed, "휠을 많이 내려도 최소 속도 아래로 가면 안 된다.");
+
+            Client.SetMovementSpeed(1.0e9f);
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::MaxMovementSpeed, "직접 지정한 값도 최대 속도로 잘라야 한다.");
+            Client.SetMovementSpeed(-1.0f);
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::MinMovementSpeed, "직접 지정한 값도 최소 속도로 잘라야 한다.");
+            Client.SetMovementSpeed(std::numeric_limits<float>::quiet_NaN());
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::MinMovementSpeed, "NaN은 속도를 바꾸면 안 된다.");
+        });
+
+    Runner.Add(
+        "Viewport.EditorCameraIgnoresWheelWithoutRightMouse",
+        [](FTestContext& Test)
+        {
+            FInputSystem InputSystem;
+            EnqueueFocusEvent(InputSystem);
+            EnqueueWheelEvent(InputSystem, 3.0f);
+            InputSystem.AdvanceFrame();
+
+            FEditorViewportClient Client;
+            Client.ProcessInput(InputSystem.GetCurrentFrame(), 1.0f);
+
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::DefaultMovementSpeed, "우클릭이 없으면 휠이 속도를 바꾸면 안 된다.");
+            const FVector& Position = Client.GetCameraPosition();
+            Test.Expect(Position.X == 0.0f && Position.Y == 0.0f && Position.Z == 0.0f, "우클릭이 없는 휠은 카메라를 앞뒤로 옮기면 안 된다.");
+        });
+
+    Runner.Add(
+        "Viewport.RoutedWheelReachesEditorCamera",
+        [](FTestContext& Test)
+        {
+            FViewport Viewport({1, 1}, 800, 600);
+            FEditorViewportClient Client;
+            Viewport.SetClient(&Client);
+            std::array<FViewportInputRegion, 1> Regions{{
+                {&Viewport, 0.0f, 30.0f, 800.0f, 630.0f, false}
+            }};
+            FInputSystem InputSystem;
+            FEditorViewportInputRouting Routing;
+            const FInputRouter Router;
+            const auto RouteFrame = [&](bool bWantsKeyboardCapture)
+            {
+                InputSystem.AdvanceFrame();
+                Router.Route(
+                    InputSystem.GetCurrentFrame(),
+                    Routing.Route(InputSystem.GetCurrentFrame(), Regions, &Viewport, bWantsKeyboardCapture).Context,
+                    0.0f);
+            };
+
+            // Image 밖(툴바)에서 누른 우클릭은 Capture를 만들지 않는다.
+            EnqueueFocusEvent(InputSystem);
+            EnqueueKeyEvent(InputSystem, EInputEventType::KeyDown, EInputKey::MouseRight);
+            EnqueueWheelEvent(InputSystem, 1.0f);
+            RouteFrame(false);
+            Test.Expect(Client.GetMovementSpeed() == FEditorViewportClient::DefaultMovementSpeed, "Image 밖의 우클릭과 휠은 카메라에 닿으면 안 된다.");
+            EnqueueKeyEvent(InputSystem, EInputEventType::KeyUp, EInputKey::MouseRight);
+            RouteFrame(false);
+
+            Regions[0].bHovered = true;
+            EnqueueKeyEvent(InputSystem, EInputEventType::KeyDown, EInputKey::MouseRight);
+            RouteFrame(false);
+            Regions[0].bHovered = false;
+            EnqueueWheelEvent(InputSystem, 1.0f);
+            RouteFrame(false);
+            Test.Expect(IsNearlyEqual(Client.GetMovementSpeed(), 550.0f), "Capture 중에는 Cursor가 Image를 벗어나도 휠이 한 번 전달되어야 한다.");
+
+            EnqueueWheelEvent(InputSystem, 1.0f);
+            RouteFrame(true);
+            Test.Expect(IsNearlyEqual(Client.GetMovementSpeed(), 605.0f), "UI가 Keyboard를 점유해도 Pointer 채널의 휠은 전달되어야 한다.");
         });
 
     Runner.Add(

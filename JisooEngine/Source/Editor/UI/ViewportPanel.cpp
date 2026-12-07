@@ -1,5 +1,6 @@
 #include "Editor/UI/ViewportPanel.h"
 
+#include "Editor/Viewport/EditorViewportClient.h"
 #include "Editor/Viewport/EditorViewportLayout.h"
 #include "Runtime/Engine/Viewport/Viewport.h"
 #include "Runtime/Render/Renderer.h"
@@ -51,9 +52,15 @@ void FViewportPanel::Draw(std::vector<FViewportInputRegion>& OutRegions)
     }
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    const bool bDrawContents = ImGui::Begin("Viewport", &bOpen);
+    // 휠은 카메라 속도에 쓰므로 창이 작아져도 내용이 스크롤되지 않게 한다.
+    const bool bDrawContents = ImGui::Begin(
+        "Viewport",
+        &bOpen,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     if (bDrawContents && bOpen && Renderer != nullptr)
     {
+        // Image 크기와 입력 영역이 툴바 아래만 가리키도록 남은 영역을 재기 전에 그린다.
+        DrawToolbar();
         const ImVec2 AvailableSize = ImGui::GetContentRegionAvail();
         if (AvailableSize.x >= 1.0f && AvailableSize.y >= 1.0f)
         {
@@ -125,6 +132,35 @@ bool FViewportPanel::SetActiveViewport(FViewport* Viewport) noexcept
 const std::vector<FViewport*>& FViewportPanel::GetVisibleViewports() const noexcept
 {
     return VisibleViewports;
+}
+
+void FViewportPanel::DrawToolbar()
+{
+    // Layout 생성 전에도 같은 높이를 차지해야 첫 RenderTarget 크기가 어긋나지 않는다.
+    FEditorViewportClient* Client =
+        Layout != nullptr ? Layout->GetActiveViewportClient() : nullptr;
+    float Speed = Client != nullptr
+        ? Client->GetMovementSpeed()
+        : FEditorViewportClient::DefaultMovementSpeed;
+
+    const ImVec2 Spacing = ImGui::GetStyle().ItemSpacing;
+    const ImVec2 Cursor = ImGui::GetCursorPos();
+    ImGui::SetCursorPos(ImVec2(Cursor.x + Spacing.x, Cursor.y + Spacing.y));
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted("Camera Speed");
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(160.0f);
+    if (ImGui::SliderFloat(
+            "##CameraSpeed",
+            &Speed,
+            FEditorViewportClient::MinMovementSpeed,
+            FEditorViewportClient::MaxMovementSpeed,
+            "%.0f cm/s",
+            ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp) &&
+        Client != nullptr)
+    {
+        Client->SetMovementSpeed(Speed);
+    }
 }
 
 bool FViewportPanel::EnsureLayout(std::uint32_t Width, std::uint32_t Height)

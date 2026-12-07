@@ -2,6 +2,7 @@
 
 #include "Editor/UI/EditorUI.h"
 #include "Editor/UI/ViewportInputRegion.h"
+#include "Editor/Viewport/EditorViewportClient.h"
 #include "Runtime/Engine/Viewport/Viewport.h"
 #include "Runtime/Engine/Viewport/ViewportClient.h"
 #include "Runtime/Engine/World.h"
@@ -73,6 +74,20 @@ FInputRouteContext FEditorEngine::BuildInputRouteContext(
     }
 
     EditorUI->BuildFrame(InputFrame, DeltaSeconds);
+
+    // Panel 구성 뒤에 처리해 이번 프레임에 바뀐 선택과 키보드 캡처 상태를 반영한다.
+    // 우클릭 비행 중에는 카메라를 사용자가 조작하고 있으므로 포커스하지 않는다.
+    if (InputFrame.WasPressed(EInputKey::F) && !InputFrame.IsDown(EInputKey::MouseRight) &&
+        !EditorUI->WantsKeyboardCapture())
+    {
+        const AActor* SelectedActor = EditorContext.Selection.GetSelectedActor();
+        FEditorViewportClient* ActiveClient = EditorUI->GetActiveViewportClient();
+        if (SelectedActor != nullptr && ActiveClient != nullptr)
+        {
+            ActiveClient->FocusOnActor(*SelectedActor);
+        }
+    }
+
     const std::span<const FViewportInputRegion> Regions =
         EditorUI->GetViewportInputRegions();
 

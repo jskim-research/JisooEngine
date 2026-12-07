@@ -257,6 +257,28 @@ Editor Grid·축 선분 생성(`Editor/Viewport/EditorViewportGrid`)과 Viewport
 4. 주 메뉴 `View > Grid`를 끄면 Grid와 축이 모두 사라지고, 다시 켜면 나타나야 한다.
 5. 멀리 비스듬히 볼 때 선이 계단 모양이고 먼 곳에 Moire가 생기는 것은 알려진 임시 한계다(재검토 목록).
 
+## EditorViewportFocus
+
+F 포커스의 카메라 위치 계산과 Actor Bounds 수집(`Editor/Viewport/EditorViewportClient`)을 Device 없이 검증한다. 키 입력 연결과 화면에 보이는 크기는 아래 수동 확인이 맡는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `EditorViewportFocus.PlacesCameraBehindCenterAlongForward` | 비스듬한 시선에서도 Bounds 중심이 시선 축 위, 카메라 앞에 놓여 화면 가운데에 오는지 확인하기 위해 |
+| `EditorViewportFocus.DistanceIsProportionalToRadius` | 거리가 경계구 반지름에 비례하고 경계구 전체가 수직 시야에 들어오는지 확인하기 위해 |
+| `EditorViewportFocus.DegenerateBoundsKeepMinimumDistance` | 크기 0 Bounds에서 위치가 유한하고 카메라가 대상에 겹치지 않는지 확인하기 위해 |
+| `EditorViewportFocus.TranslatesWithBounds` | 대상 위치가 바뀌면 카메라도 같은 만큼 옮겨져 월드 원점에 의존하지 않는지 확인하기 위해 |
+| `EditorViewportFocus.ActorBoundsUnitePrimitivesOrFallBackToRoot` | 여러 Primitive의 합집합, Primitive 없는 Actor의 Root 위치 대체, Component 없는 Actor의 빈 결과를 고정하기 위해 |
+| `EditorViewportFocus.FocusOnActorMovesCameraAndKeepsRotation` | 카메라 회전은 그대로 두고 위치만 바꾸며, Bounds가 없으면 카메라를 두는지 확인하기 위해 |
+
+### 수동 확인: E10 F 포커스 (자동화하지 않음)
+
+`JisooGame\RunEditor.bat`로 실행한다.
+
+1. World Outliner에서 Actor를 선택하고 F를 누르면 시선 방향은 그대로이고 물체가 화면 가운데에 적당한 크기로 보여야 한다.
+2. 선택이 없을 때 F는 아무 변화가 없어야 한다.
+3. 우클릭 비행 중이거나 검색창 등에 글자를 입력하는 중의 F는 무시되어야 한다.
+4. Scale이 다른 물체에서 큰 물체는 멀리서, 작은 물체는 가까이서 보여야 한다.
+
 ## Input
 
 플랫폼 이벤트의 프레임 상태화와 Keyboard·Pointer 입력 대상 분리 계약을 검증한다.

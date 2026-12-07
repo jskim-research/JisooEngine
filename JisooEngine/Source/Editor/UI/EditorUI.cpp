@@ -288,6 +288,11 @@ bool FEditorUI::SetActiveViewport(FViewport* Viewport) noexcept
     return ViewportPanel != nullptr && ViewportPanel->SetActiveViewport(Viewport);
 }
 
+FEditorViewportClient* FEditorUI::GetActiveViewportClient() const noexcept
+{
+    return ViewportPanel != nullptr ? ViewportPanel->GetActiveViewportClient() : nullptr;
+}
+
 bool FEditorUI::WantsKeyboardCapture() const noexcept
 {
     return bWantsKeyboardCapture;

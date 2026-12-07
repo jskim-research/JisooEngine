@@ -43,7 +43,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 완료 |
 | T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 (화면 가림 수동 확인은 T27 완료 후 재검증) |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
-| T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 미진행 |
+| T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 완료 |
 | T09 | B 렌더링 | `FLinearColor` 색 공간 | - | S | - | 완료 |
 | T10 | B 렌더링 | Static Mesh·영구 GPU Buffer | T05, T06, T07 | L | 결정·승인 | 미진행 |
 | T11 | B 렌더링 | 최소 Material·Texture | T09, T10 | L | - | 미진행 |
@@ -159,7 +159,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 크기: M~L
 
 ### T08 Dynamic Upload Buffer 페이지 할당기
-- 상태: 미진행
+- 상태: 완료 (page 규칙은 Fence 완료 값을 주입받는 `FUploadPageAllocator`로 분리해 단위 테스트, 렌더 결과는 Renderer Readback 테스트로 확인. 수동 확인 대기: 할당 실패 시 Visual Studio 출력 창에 진단 로그가 보이는지)
 - 목표: 고정 단일 용량 Upload Buffer를 프레임별 페이지 기반 선형 할당기로 확장한다.
 - 선행: T07 권장 (독립 진행 가능)
 - 변경 범위: `Runtime/Render/D3D12` 또는 `Render/Mesh`의 FrameResource·Upload 관련 코드, 테스트

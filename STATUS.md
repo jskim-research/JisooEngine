@@ -13,6 +13,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - View Frustum Culling(화면 밖 Proxy는 MeshBatch 수집에서만 제외)과 앞면 winding(CW)·Back Cull(T05)
 - Editor: 뷰포트 최대 4칸, 입력 라우팅, 비행 카메라, ImGui UI, World Outliner에서 색·위치를 지정한 삼각형 Actor 생성·삭제(T27)
 - 프레임 제어: VSync + 고해상도 Waitable Timer 상한, Delta 상한 0.1초(`FFrameTimer`)
+- Dynamic Upload: FrameResource마다 64KB page 선형 할당, 초과 시 다음 page, 큰 Batch는 전용 page, Fence 완료 전 재사용 없음, 실패는 진단 로그(T08)
 - 색 공간 계약: `FLinearColor`는 Linear, sRGB 입력은 `FromSRGB`, sRGB 인코딩은 셰이더 최종 출력에서만([아키텍처](docs/ai/architecture.md))
 
 ## 아직 없는 것
@@ -35,7 +36,8 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - UObject 참조는 `TWeakObjectPtr`(약한 참조)만 있음. 강한 참조·GC는 T25에서 도입
 - 셰이더·PSO 선택이 단일 경로(Opaque Pass 하나)
 - Depth는 sampling 불가 형식 고정, Target 해제·Resize는 GPU 전체 대기(T06)
-- 전체 목록 45개(미완료 31): [재검토 목록](docs/ai/implementation-revisit-list.md)
+- Upload page는 Slot마다 따로 두고 기본 page를 줄이지 않음(T08)
+- 전체 목록 46개(미완료 31): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
-[구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md)
+[구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md) · [Upload 버퍼](docs/human/learning/Upload-버퍼와-page-할당기.md)

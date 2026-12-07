@@ -79,14 +79,15 @@ bool FD3D12CommandContext::BeginFrame(FFrameResource& FrameResource)
     }
 
     ID3D12CommandAllocator* CommandAllocator = FrameResource.GetCommandAllocator();
-    if (CommandAllocator == nullptr ||
+    if (CommandAllocator == nullptr || Fence == nullptr ||
         FAILED(CommandAllocator->Reset()) ||
         FAILED(CommandList->Reset(CommandAllocator, nullptr)))
     {
         return false;
     }
 
-    FrameResource.ResetDynamicUploadBuffer();
+    // 위 대기와 별개로 Upload page는 Queue가 실제로 완료한 값으로만 회수해 대기 누락이 재사용으로 이어지지 않게 한다.
+    FrameResource.BeginDynamicUpload(Fence->GetCompletedValue());
     return true;
 }
 
@@ -132,6 +133,7 @@ bool FD3D12CommandContext::Signal(FFrameResource& FrameResource)
     }
 
     FrameResource.SetFenceValue(FenceValue);
+    FrameResource.RetireDynamicUpload(FenceValue);
     return true;
 }
 

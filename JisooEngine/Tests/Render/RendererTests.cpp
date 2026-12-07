@@ -53,6 +53,43 @@ private:
     FMeshMaterialData Material;
 };
 
+/**
+ * 앞쪽을 면적이 0인 삼각형으로 채우고 마지막 삼각형만 화면 중앙을 덮는다.
+ * 중앙 색이 보이면 GPU가 Upload 영역의 끝까지 올바른 주소에서 읽었다는 뜻이다.
+ */
+class FPaddedTriangleTestProxy final : public FPrimitiveSceneProxy
+{
+public:
+    FPaddedTriangleTestProxy(std::size_t PaddingTriangleCount, float NdcDepth, const FLinearColor& Color)
+        : FPrimitiveSceneProxy(FPrimitiveSceneDescription{})
+        , Vertices(PaddingTriangleCount * 3, FMeshVertex{{0.0f, 0.0f, NdcDepth}})
+    {
+        Vertices.push_back(FMeshVertex{{-0.9f, -0.9f, NdcDepth}});
+        Vertices.push_back(FMeshVertex{{0.0f, 0.9f, NdcDepth}});
+        Vertices.push_back(FMeshVertex{{0.9f, -0.9f, NdcDepth}});
+        Material.BlendMode = EMeshBlendMode::Opaque;
+        Material.BaseColor = Color;
+    }
+
+    void GatherMeshBatches(FMeshBatchCollector& Collector) const override
+    {
+        FMeshBatch MeshBatch;
+        MeshBatch.Vertices = Vertices;
+        MeshBatch.LocalToWorld = GetLocalToWorld();
+        MeshBatch.Material = Material;
+        Collector.AddMesh(MeshBatch);
+    }
+
+    [[nodiscard]] std::size_t GetVertexDataSize() const
+    {
+        return Vertices.size() * sizeof(FMeshVertex);
+    }
+
+private:
+    std::vector<FMeshVertex> Vertices;
+    FMeshMaterialData Material;
+};
+
 struct FPixelRgba8
 {
     std::uint8_t R = 0;
@@ -101,7 +138,7 @@ void ExpectNoDebugLayerWarnings(FTestContext& Test, ID3D12InfoQueue* InfoQueue)
         std::cerr << "    [D3D12] " << Message->pDescription << '\n';
     }
     InfoQueue->ClearStoredMessages();
-    Test.Expect(ProblemCount == 0, "Depth Target 경로에서 D3D12 Debug Layer 오류·경고가 없어야 한다.");
+    Test.Expect(ProblemCount == 0, "Renderer 경로에서 D3D12 Debug Layer 오류·경고가 없어야 한다.");
 }
 
 /** Renderer Queue의 제출 순서를 이용해 sampling 상태인 Texture Target의 한 pixel을 읽는다. */
@@ -590,5 +627,77 @@ void RegisterRendererTests(FTestRunner& Runner)
             Test.Expect(Renderer.WaitForGpu(), "Target 해제 전 GPU 작업을 완료해야 한다.");
             Test.Expect(Renderer.ReleaseRenderTarget(FrontTarget), "앞면 Target을 해제해야 한다.");
             Test.Expect(Renderer.ReleaseRenderTarget(BackTarget), "뒷면 Target을 해제해야 한다.");
+        });
+
+    Runner.Add(
+        "Renderer.DynamicUploadSpansPagesAndDedicatedPage",
+        [](FTestContext& Test)
+        {
+            constexpr std::uint32_t Size = 64;
+            FHiddenTestWindow Window;
+            FRenderer Renderer;
+            if (Window.GetHandle() == nullptr || !Renderer.Initialize(Window.GetHandle(), Size, Size))
+            {
+                Test.Expect(false, "Upload page 검증을 위해 Renderer를 초기화해야 한다.");
+                return;
+            }
+            const ComPtr<ID3D12InfoQueue> InfoQueue = GetDebugInfoQueue(Renderer.GetD3D12Device());
+            if (InfoQueue != nullptr)
+            {
+                InfoQueue->ClearStoredMessages();
+            }
+
+            const FLinearColor NearColor{1.0f, 0.0f, 0.0f, 1.0f};
+            const FLinearColor FarColor{0.0f, 1.0f, 0.0f, 1.0f};
+
+            // 먼 삼각형들이 기본 page 하나를 넘기고, 마지막에 등록한 가까운 삼각형은 같은 크기라
+            // 첫 page의 남은 공간에 들어가지 못하고 다음 page에 놓인다.
+            FScene ManyBatchScene;
+            std::size_t FillerDataSize = 0;
+            for (int FillerIndex = 0; FillerIndex < 12; ++FillerIndex)
+            {
+                auto Filler = std::make_unique<FPaddedTriangleTestProxy>(200, 0.75f, FarColor);
+                FillerDataSize += Filler->GetVertexDataSize();
+                (void)ManyBatchScene.AddPrimitive(std::move(Filler));
+            }
+            (void)ManyBatchScene.AddPrimitive(std::make_unique<FPaddedTriangleTestProxy>(200, 0.25f, NearColor));
+            Test.Expect(FillerDataSize > FFrameResource::DynamicUploadPageSize, "앞선 정점 데이터가 기본 page 크기를 넘어야 한다.");
+
+            // 한 Batch의 정점 데이터가 기본 page보다 커서 전용 page를 받는다.
+            FScene LargeBatchScene;
+            auto LargeProxy = std::make_unique<FPaddedTriangleTestProxy>(6000, 0.25f, NearColor);
+            Test.Expect(LargeProxy->GetVertexDataSize() > FFrameResource::DynamicUploadPageSize, "단일 Batch가 기본 page 크기를 넘어야 한다.");
+            (void)LargeBatchScene.AddPrimitive(std::move(LargeProxy));
+
+            const FRenderTargetHandle ManyBatchTarget = Renderer.CreateTextureRenderTarget(Size, Size);
+            const FRenderTargetHandle LargeBatchTarget = Renderer.CreateTextureRenderTarget(Size, Size);
+            if (!ManyBatchTarget.IsSet() || !LargeBatchTarget.IsSet())
+            {
+                Test.Expect(false, "Upload page 결과를 읽어 올 Texture Target을 생성해야 한다.");
+                return;
+            }
+
+            // Frame Slot 수보다 많이 반복해 Fence 완료 뒤 page 재사용 경로도 거친다.
+            for (int FrameIndex = 0; FrameIndex < 6; ++FrameIndex)
+            {
+                Test.Expect(Renderer.BeginFrame(), "Upload page Frame을 시작해야 한다.");
+                Renderer.RenderViewFamily(MakeIdentityViewFamily(ManyBatchScene, ManyBatchTarget, Size, Size));
+                Renderer.RenderViewFamily(MakeIdentityViewFamily(LargeBatchScene, LargeBatchTarget, Size, Size));
+                Test.Expect(Renderer.EndFrame(), "Upload page Frame을 제출해야 한다.");
+            }
+
+            FPixelRgba8 Pixel;
+            Test.Expect(
+                ReadTexturePixel(Renderer, Renderer.GetRenderTargetColorResource(ManyBatchTarget), Size / 2, Size / 2, Pixel) &&
+                    Pixel.R > 200 && Pixel.G < 50,
+                "기본 page를 넘긴 뒤 다음 page에 올린 Batch도 그려져야 한다.");
+            Test.Expect(
+                ReadTexturePixel(Renderer, Renderer.GetRenderTargetColorResource(LargeBatchTarget), Size / 2, Size / 2, Pixel) &&
+                    Pixel.R > 200 && Pixel.G < 50,
+                "기본 page보다 큰 Batch는 전용 page로 끝까지 업로드되어 그려져야 한다.");
+
+            Test.Expect(Renderer.ReleaseRenderTarget(ManyBatchTarget), "첫 Texture Target을 해제해야 한다.");
+            Test.Expect(Renderer.ReleaseRenderTarget(LargeBatchTarget), "두 번째 Texture Target을 해제해야 한다.");
+            ExpectNoDebugLayerWarnings(Test, InfoQueue.Get());
         });
 }

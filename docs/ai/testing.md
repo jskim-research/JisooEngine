@@ -132,7 +132,24 @@ Renderer의 GPU Target 수명과 프레임 마지막 Overlay 계약을 실제 D3
 | `Renderer.DepthTestOccludesRegardlessOfDrawOrder` | 서로 다른 깊이의 두 삼각형을 반대 순서로 그린 두 Target을 Readback해 가까운 쪽이 항상 보이고, 다음 Frame에 Depth가 다시 Clear되는지 확인하기 위해. Depth Test가 꺼지면 실패함을 확인했다 |
 | `Renderer.OpaquePassCullsBackFaces` | Opaque PSO가 화면 기준 시계 방향 삼각형은 그리고 반시계 방향(뒷면)은 Back Cull로 그리지 않는지 Readback으로 확인하기 위해 |
 
-Depth 관련 세 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12InfoQueue`의 오류·경고가 하나라도 있으면 실패한다. Release처럼 Debug Layer가 없으면 이 검사만 건너뛴다. Fence 대기 없이 자원을 해제하는 회귀는 GPU가 아직 실행 중일 때만 Debug Layer가 잡으므로, 작은 테스트 작업에서는 항상 재현되지 않는다.
+| `Renderer.DynamicUploadSpansPagesAndDedicatedPage` | 정점 합계가 기본 Upload page(64KB)를 넘는 장면과 단일 Batch가 기본 page보다 큰 장면을 Frame Slot 수보다 많이 렌더한 뒤 Readback해, 다음 page로 넘어간 Batch와 전용 page 끝에 둔 삼각형이 모두 그려지는지 확인하기 위해. page 초과를 할당 실패로 바꾸면 이 테스트가 실패함을 확인했다 |
+
+Depth 관련 세 테스트와 Upload page 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12InfoQueue`의 오류·경고가 하나라도 있으면 실패한다. Release처럼 Debug Layer가 없으면 이 검사만 건너뛴다. Fence 대기 없이 자원을 해제하는 회귀는 GPU가 아직 실행 중일 때만 Debug Layer가 잡으므로, 작은 테스트 작업에서는 항상 재현되지 않는다.
+
+## UploadPageAllocator
+
+Dynamic Upload page 규칙을 Device 없이 검증한다. page 메모리 대신 생성·해제 기록만 남기는 가짜 backing을 주입하고, Fence 완료 값을 직접 넣어 Slot Fence 대기가 빠진 상황을 재현한다. 실제 Upload Heap 주소 변환과 렌더 결과는 `Renderer.DynamicUploadSpansPagesAndDedicatedPage`가 맡는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `UploadPageAllocator.SubAllocatesLinearlyWithAlignment` | 같은 page 안에서 요청이 Alignment로 올림한 위치에 이어서 할당되고 page를 첫 요청에서만 만드는지 확인하기 위해 |
+| `UploadPageAllocator.OverflowMovesToNewPage` | 남은 공간이 부족하면 실패하지 않고 새 page의 시작에서 할당한 뒤 그 page에 이어 쓰는지 확인하기 위해 |
+| `UploadPageAllocator.LargeRequestUsesDedicatedPage` | 기본 page보다 큰 요청이 요청 크기의 전용 page를 받고, 기본 page의 남은 공간은 계속 쓰이며, 전용 page는 Fence 완료 뒤에만 해제되는지 확인하기 위해 |
+| `UploadPageAllocator.PageIsNotReusedBeforeFenceCompletes` | 완료 값이 Retire 값보다 작은 채로 다음 프레임이 시작돼도(Fence 대기 누락) GPU가 아직 읽을 수 있는 page를 재사용하지 않고 새 page를 쓰는지 확인하기 위해. 완료 값 비교를 빼면 실패함을 확인했다 |
+| `UploadPageAllocator.RetireStartsNewPageWithinFrame` | Retire 뒤 같은 프레임의 할당이 제출된 page의 남은 공간에 이어 쓰지 않는지 확인하기 위해 |
+| `UploadPageAllocator.UnsubmittedFramePagesAreReclaimed` | 제출 실패로 Retire 없이 다음 프레임이 시작될 때 page가 영구히 묶이지 않고 회수되는지 확인하기 위해 |
+| `UploadPageAllocator.FailureIsReportedNotHidden` | 잘못된 요청과 page 생성 실패가 원인과 누적 횟수로 보고되어 진단 로그에 드러나고, 생성이 다시 가능해지면 할당이 재개되는지 확인하기 위해 |
+| `UploadPageAllocator.ShutdownReleasesEveryPage` | 종료 시 Retire 상태를 포함한 모든 page 메모리가 해제되는지 확인하기 위해 |
 
 ## FrameTimer
 

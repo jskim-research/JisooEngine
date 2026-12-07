@@ -30,7 +30,8 @@ public:
     void Shutdown();
 
     /**
-     * FrameResource의 이전 GPU 사용이 끝날 때까지 기다린 뒤 Allocator와 CommandList를 Reset한다.
+     * FrameResource의 이전 GPU 사용이 끝날 때까지 기다린 뒤 Allocator와 CommandList를 Reset하고,
+     * Fence가 완료한 page만 회수해 Dynamic Upload 할당을 시작한다.
      * 해당 Frame Slot이 아직 사용 중이면 현재 Thread를 block할 수 있다.
      */
     bool BeginFrame(FFrameResource& FrameResource);
@@ -49,7 +50,7 @@ public:
 
     /**
      * 현재까지 CommandQueue에 제출된 명령 뒤에 Fence 신호를 예약하고,
-     * FrameResource가 다시 사용될 수 있는 완료 지점을 저장한다.
+     * FrameResource와 이번 프레임에 쓴 Upload page가 다시 사용될 수 있는 완료 지점을 저장한다.
      */
     bool Signal(FFrameResource& FrameResource);
 

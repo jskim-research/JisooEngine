@@ -14,6 +14,7 @@ void RegisterInputTests(FTestRunner& Runner);
 void RegisterRendererTests(FTestRunner& Runner);
 void RegisterFrameTimerTests(FTestRunner& Runner);
 void RegisterWorldOutlinerActionsTests(FTestRunner& Runner);
+void RegisterUploadPageAllocatorTests(FTestRunner& Runner);
 
 int main(int ArgumentCount, char* Arguments[])
 {
@@ -40,5 +41,6 @@ int main(int ArgumentCount, char* Arguments[])
     RegisterRendererTests(Runner);
     RegisterFrameTimerTests(Runner);
     RegisterWorldOutlinerActionsTests(Runner);
+    RegisterUploadPageAllocatorTests(Runner);
     return Runner.Run(Suite);
 }

@@ -30,9 +30,9 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 32 |
+| 미진행 | 28 |
 | 진행중 | 0 |
-| 완료 | 6 |
+| 완료 | 10 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
@@ -40,10 +40,10 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 완료 |
 | T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 완료 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 완료 |
-| T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 완료 |
-| T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 (화면 가림 수동 확인은 T27 완료 후 재검증) |
+| T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 완료 (화면 컬링·winding 수동 확인 대기) |
+| T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 완료 (T27 merge 완료, 에디터에서 화면 가림 재검증 대기) |
 | T07 | B 렌더링 | Shader Library·PSO Cache | T06 | M~L | 승인 | 미진행 |
-| T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 완료 |
+| T08 | B 렌더링 | Upload Buffer 페이지 할당기 | (T07 권장) | M | - | 완료 (실행 확인 대기) |
 | T09 | B 렌더링 | `FLinearColor` 색 공간 | - | S | - | 완료 |
 | T10 | B 렌더링 | Static Mesh·영구 GPU Buffer | T05, T06, T07 | L | 결정·승인 | 미진행 |
 | T11 | B 렌더링 | 최소 Material·Texture | T09, T10 | L | - | 미진행 |
@@ -143,7 +143,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 ## B. 렌더링
 
 ### T06 Depth Target과 깊이 렌더링
-- 상태: 완료 (수동 확인 대기: 겹친 삼각형의 화면 가림, 실행 중 Debug Layer 메시지 없음. 가림 확인은 T27 완료 후 Actor 두 개(색이 다른 삼각형, 깊이가 다른 위치)를 만들어 재검증한다)
+- 상태: 완료 (수동 확인 대기: 겹친 삼각형의 화면 가림, 실행 중 Debug Layer 메시지 없음. T27 merge 완료, 에디터에서 Actor 두 개(색이 다른 삼각형, 깊이가 다른 위치)를 만들어 재검증 대기)
 - 목표: Viewport RenderTarget에 Depth를 추가해 겹친 메시의 가림이 올바르게 렌더되게 한다.
 - 선행: 없음
 - 변경 범위: `Runtime/Render/Target`, `Runtime/Render/D3D12`, `Runtime/Render/Mesh`(Opaque PSO Depth 상태), `Renderer.cpp`, 리사이즈 경로
@@ -159,7 +159,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 크기: M~L
 
 ### T08 Dynamic Upload Buffer 페이지 할당기
-- 상태: 완료 (page 규칙은 Fence 완료 값을 주입받는 `FUploadPageAllocator`로 분리해 단위 테스트, 렌더 결과는 Renderer Readback 테스트로 확인. 수동 확인 대기: 할당 실패 시 Visual Studio 출력 창에 진단 로그가 보이는지)
+- 상태: 완료 (page 규칙은 Fence 완료 값을 주입받는 `FUploadPageAllocator`로 분리해 단위 테스트, 렌더 결과는 Renderer Readback 테스트로 확인. 수동 확인 대기: 에디터 실행에서 삼각형이 정상으로 그려지는지, 할당 실패 시 Visual Studio 출력 창에 진단 로그가 보이는지)
 - 목표: 고정 단일 용량 Upload Buffer를 프레임별 페이지 기반 선형 할당기로 확장한다.
 - 선행: T07 권장 (독립 진행 가능)
 - 변경 범위: `Runtime/Render/D3D12` 또는 `Render/Mesh`의 FrameResource·Upload 관련 코드, 테스트

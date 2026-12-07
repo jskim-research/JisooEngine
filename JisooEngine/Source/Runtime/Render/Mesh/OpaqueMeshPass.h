@@ -8,7 +8,10 @@
 
 class FOpaqueMeshPassProcessor;
 
-/** Opaque Raster Pass의 영구 GPU 자원, relevance와 Pass 시작 상태를 소유한다. */
+/**
+ * Opaque Raster Pass의 영구 GPU 자원, relevance와 Pass 시작 상태를 소유한다.
+ * PSO가 Depth Test·Write(LESS)를 사용하므로 실행 Context에는 초기화 형식과 같은 DSV가 있어야 한다.
+ */
 class FOpaqueMeshPass final : public FMeshPass
 {
 public:

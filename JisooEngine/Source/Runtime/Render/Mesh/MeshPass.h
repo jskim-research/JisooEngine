@@ -51,10 +51,12 @@ struct FCollectedMeshBatch
     FMeshPassMask PassMask;
 };
 
+/** Pass PSO가 실행 시 바인딩될 Color·Depth Target 형식과 일치하도록 전달하는 초기화 입력이다. */
 struct FMeshPassInitializationContext
 {
     ID3D12Device& Device;
     DXGI_FORMAT RenderTargetFormat = DXGI_FORMAT_R8G8B8A8_UNORM;
+    DXGI_FORMAT DepthStencilFormat = DXGI_FORMAT_D32_FLOAT;
 };
 
 struct FMeshPassProcessorContext
@@ -63,11 +65,16 @@ struct FMeshPassProcessorContext
     FMatrix ViewProjection = FMatrix::Identity();
 };
 
+/**
+ * 한 View의 Pass 실행 입력이다. RenderTargetView와 DepthStencilView는 같은 크기의 Target을 가리키며,
+ * 두 Target은 호출 전에 RENDER_TARGET·DEPTH_WRITE 상태이고 이번 프레임에 Clear되어 있어야 한다.
+ */
 struct FMeshPassExecutionContext
 {
     ID3D12GraphicsCommandList& CommandList;
     FFrameResource& FrameResource;
     D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetView{};
+    D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView{};
     std::uint32_t ViewportX = 0;
     std::uint32_t ViewportY = 0;
     std::uint32_t ViewportWidth = 0;

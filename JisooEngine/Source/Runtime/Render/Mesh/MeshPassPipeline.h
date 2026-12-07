@@ -13,11 +13,13 @@
 class FFrameResource;
 class FMeshBatchCollector;
 
+/** Pipeline 실행 입력이며 Target 계약은 FMeshPassExecutionContext와 같다. */
 struct FMeshPassPipelineExecutionContext
 {
     ID3D12GraphicsCommandList& CommandList;
     FFrameResource& FrameResource;
     D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetView{};
+    D3D12_CPU_DESCRIPTOR_HANDLE DepthStencilView{};
     std::uint32_t ViewportX = 0;
     std::uint32_t ViewportY = 0;
     std::uint32_t ViewportWidth = 0;

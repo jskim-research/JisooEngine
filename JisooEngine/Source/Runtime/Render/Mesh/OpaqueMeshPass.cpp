@@ -152,9 +152,10 @@ bool FOpaqueMeshPass::Initialize(
     PipelineDescription.RasterizerState.ForcedSampleCount = 0;
     PipelineDescription.RasterizerState.ConservativeRaster =
         D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
-    PipelineDescription.DepthStencilState.DepthEnable = FALSE;
+    // Depth는 1.0으로 Clear하고 더 가까운(작은) 깊이만 통과시켜 그리기 순서와 무관하게 가림을 판정한다.
+    PipelineDescription.DepthStencilState.DepthEnable = TRUE;
     PipelineDescription.DepthStencilState.DepthWriteMask =
-        D3D12_DEPTH_WRITE_MASK_ZERO;
+        D3D12_DEPTH_WRITE_MASK_ALL;
     PipelineDescription.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS;
     PipelineDescription.DepthStencilState.StencilEnable = FALSE;
     PipelineDescription.DepthStencilState.StencilReadMask =
@@ -176,6 +177,7 @@ bool FOpaqueMeshPass::Initialize(
         D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
     PipelineDescription.NumRenderTargets = 1;
     PipelineDescription.RTVFormats[0] = Context.RenderTargetFormat;
+    PipelineDescription.DSVFormat = Context.DepthStencilFormat;
     PipelineDescription.SampleDesc.Count = 1;
 
     if (FAILED(Context.Device.CreateGraphicsPipelineState(
@@ -214,7 +216,7 @@ void FOpaqueMeshPass::BindPassState(
         1,
         &Context.RenderTargetView,
         FALSE,
-        nullptr);
+        &Context.DepthStencilView);
 
     D3D12_VIEWPORT Viewport{};
     Viewport.TopLeftX = static_cast<float>(Context.ViewportX);

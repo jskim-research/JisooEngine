@@ -92,6 +92,7 @@ void FMeshPassPipeline::Execute(
         Context.CommandList,
         Context.FrameResource,
         Context.RenderTargetView,
+        Context.DepthStencilView,
         Context.ViewportX,
         Context.ViewportY,
         Context.ViewportWidth,

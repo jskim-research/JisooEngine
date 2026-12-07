@@ -109,8 +109,7 @@ void FlushPendingDestroyObjects()
 
             if (Object->GetState() == EObjectState::PendingDestroy)
             {
-                // BeginDestroy 안에서도 이 객체가 이미 파괴 중임을 관찰하도록(IsValid false,
-                // 재진입 DestroyObject 무시) 호출 전에 상태를 바꾼다.
+                // 오버라이드가 Super를 빠뜨려도 BeginDestroy가 다시 호출되지 않도록 상태 전이는 여기서 한다.
                 Object->SetState(EObjectState::BeginDestroyed);
                 Object->BeginDestroy();
             }

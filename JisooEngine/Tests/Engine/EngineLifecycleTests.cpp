@@ -223,7 +223,7 @@ void RegisterEngineLifecycleTests(FTestRunner& Runner)
         });
 
     Runner.Add(
-        "EngineLifecycle.SpawnDuringWorldBeginDestroyIsRejected",
+        "EngineLifecycle.SpawnAfterWorldDestroyRequestIsRejected",
         [](FTestContext& Test)
         {
             UWorld* World = NewObject<UWorld>(nullptr, "BeginDestroyedWorld");
@@ -231,7 +231,7 @@ void RegisterEngineLifecycleTests(FTestRunner& Runner)
             [[maybe_unused]] AActor* Existing = World->SpawnActor<AActor>("Existing");
             const FObjectHandle WorldHandle = World->GetHandle();
 
-            // 파괴 전파가 끝난 뒤에도 Flush 전까지는 World 객체가 남아 있는 구간을 확인한다.
+            // 파괴를 요청하고 Flush하기 전의 구간을 확인한다.
             DestroyObject(World);
             Test.Expect(World->SpawnActor<AActor>("Late") == nullptr, "파괴 요청된 World에는 Actor를 생성할 수 없어야 한다.");
             FlushPendingDestroyObjects();

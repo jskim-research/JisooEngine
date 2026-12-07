@@ -25,9 +25,9 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 
 ## 남은 문제 (임시 구현)
 - 프레임 속도 제어가 임시 `sleep_for(1ms)`
-- UObject 참조가 `FObjectHandle` 직접 저장(타입 안전 포인터로 교체 예정)
+- UObject 참조는 `TWeakObjectPtr`(약한 참조)만 있음. 강한 참조·GC는 T25에서 도입
 - 셰이더·PSO 선택이 단일 경로(Opaque Pass 하나)
-- 전체 목록 42개(미완료 37): [재검토 목록](docs/ai/implementation-revisit-list.md)
+- 전체 목록 42개(미완료 36): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
 [구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md)

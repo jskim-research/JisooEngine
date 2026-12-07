@@ -38,6 +38,7 @@ public:
     [[nodiscard]] const std::vector<FViewport*>& GetVisibleViewports() const noexcept;
 
 private:
+    void DrawToolbar();
     bool EnsureLayout(std::uint32_t Width, std::uint32_t Height);
     void UpdateRenderSize(FViewport& Viewport, std::uint32_t Width, std::uint32_t Height);
     void ReleaseLayout();

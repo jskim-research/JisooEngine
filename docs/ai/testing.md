@@ -1,5 +1,15 @@
 # 테스트 검증 목록
 
+## Color
+
+`FLinearColor`의 sRGB/Linear 변환 계약을 CPU 단위 값으로 검증한다. 셰이더 출력 변환과 실제 화면 밝기는 자동 테스트 대상이 아니다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `Color.SRGBToLinearMatchesKnownValues` | 0, 1, 선형 구간 경계, 회색 0.5(Linear 약 0.2140) 같은 알려진 값으로 변환식 오타·구간 오류를 잡기 위해 |
+| `Color.SRGBLinearRoundTripPreservesValue` | sRGB와 Linear 변환이 서로 역함수여서 입력·출력 경계에서 값이 어긋나지 않도록 보장하기 위해 |
+| `Color.FromSRGBConvertsRGBButNotAlpha` | `FromSRGB`만 변환하고 일반 생성자는 Linear로 간주하며 Alpha는 건드리지 않는 API 경계를 고정하기 위해 |
+
 ## CoreUObject
 
 런타임 타입, 객체 식별, Handle 안전성과 지연 파괴 계약을 검증한다.

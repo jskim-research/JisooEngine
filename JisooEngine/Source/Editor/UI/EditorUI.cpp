@@ -1,5 +1,6 @@
 #include "Editor/UI/EditorUI.h"
 
+#include "Editor/UI/DetailsPanel.h"
 #include "Editor/UI/ViewportPanel.h"
 #include "Editor/UI/WorldOutlinerPanel.h"
 #include "Editor/Viewport/EditorViewportClient.h"
@@ -164,6 +165,7 @@ bool FEditorUI::Initialize(
     World = InWorld;
     ViewportPanel = std::move(NewViewportPanel);
     WorldOutlinerPanel = std::make_unique<FWorldOutlinerPanel>(Context);
+    DetailsPanel = std::make_unique<FDetailsPanel>(Context);
     bInitialized = true;
     return true;
 }
@@ -181,6 +183,7 @@ void FEditorUI::Shutdown()
     }
     ViewportPanel.reset();
     WorldOutlinerPanel.reset();
+    DetailsPanel.reset();
     ImGui_ImplDX12_Shutdown();
     ImGui::DestroyContext();
 
@@ -195,7 +198,7 @@ void FEditorUI::Shutdown()
 void FEditorUI::BuildFrame(const FInputFrame& InputFrame, float DeltaSeconds)
 {
     if (!bInitialized || ViewportPanel == nullptr || WorldOutlinerPanel == nullptr ||
-        World == nullptr)
+        DetailsPanel == nullptr || World == nullptr)
     {
         return;
     }
@@ -211,6 +214,7 @@ void FEditorUI::BuildFrame(const FInputFrame& InputFrame, float DeltaSeconds)
     BuildDockSpace();
     ViewportPanel->Draw(ViewportInputRegions);
     WorldOutlinerPanel->Draw(*World);
+    DetailsPanel->Draw();
 
     bWantsKeyboardCapture = Io.WantCaptureKeyboard || Io.WantTextInput;
     ImGui::Render();
@@ -409,6 +413,12 @@ void FEditorUI::BuildMainMenu()
         {
             WorldOutlinerPanel->SetOpen(!bOutlinerOpen);
         }
+
+        bool bDetailsOpen = DetailsPanel->IsOpen();
+        if (ImGui::MenuItem("Details", nullptr, bDetailsOpen))
+        {
+            DetailsPanel->SetOpen(!bDetailsOpen);
+        }
         ImGui::EndMenu();
     }
 
@@ -432,8 +442,16 @@ void FEditorUI::BuildDockSpace()
             0.25f,
             &OutlinerDockId,
             &MainDockId);
+        ImGuiID DetailsDockId = 0;
+        ImGui::DockBuilderSplitNode(
+            OutlinerDockId,
+            ImGuiDir_Down,
+            0.5f,
+            &DetailsDockId,
+            &OutlinerDockId);
         ImGui::DockBuilderDockWindow("Viewport", MainDockId);
         ImGui::DockBuilderDockWindow("World Outliner", OutlinerDockId);
+        ImGui::DockBuilderDockWindow("Details", DetailsDockId);
         ImGui::DockBuilderFinish(DockSpaceId);
     }
 

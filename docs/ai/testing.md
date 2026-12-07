@@ -234,6 +234,24 @@ Editor 공용 선택(`Editor/Engine/EditorSelection`)을 ImGui 없이 검증한�
 3. `Destroy Selected`로 지우면 선택이 비고 버튼이 비활성화된다.
 4. World Outliner를 닫고 Window 메뉴로 다시 열면 선택은 유지되고 검색어는 비워진다.
 
+## DetailsTransformEditor
+
+Details 패널의 Transform 표시·입력 상태(`Editor/UI/DetailsTransformEditor`)를 ImGui 없이 검증한다. 드래그 위젯과 패널 배치는 아래 수동 확인이 맡는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `DetailsTransformEditor.EditsReachComponentAndRenderProxy` | 위치·회전·배율 편집이 Root Component 상대 Transform에 저장되고 위치가 Render Proxy의 MeshBatch까지 전달되는지 확인하기 위해 |
+| `DetailsTransformEditor.PitchThroughNinetyKeepsYawRollAndStoresQuaternion` | Pitch를 80 → 90 → 100도로 이어 입력해도 다음 프레임의 갱신이 표시한 Yaw·Roll을 덮지 않고 저장 값이 Quaternion인지 확인하기 위해 |
+| `DetailsTransformEditor.RereadsRotationOnlyOnSelectionOrExternalChange` | 표시 회전은 선택 변경이나 외부 회전 변경 때만 다시 읽고, 대상이 없으면 편집이 실패하는지 확인하기 위해 |
+
+### 수동 확인: E03 Details Transform (자동화하지 않음)
+
+`JisooGame\RunEditor.bat`로 실행한다.
+
+1. 오른쪽 World Outliner 아래에 `Details` 패널이 보이고 `Window > Details`로 닫고 다시 열 수 있다.
+2. Actor를 선택하고 Location·Rotation·Scale 값을 끌면 화면의 물체가 따라 움직인다.
+3. Rotation의 Pitch에 80 → 90 → 100을 이어 입력해도 Yaw·Roll 표시가 유지된다.
+
 ## EditorViewportGrid
 
 Editor Grid·축 선분 생성(`Editor/Viewport/EditorViewportGrid`)과 Viewport Client가 Family에 싣는 계약을 Device 없이 검증한다. 실제 화면에서 가려짐과 월드 고정은 `Renderer.LinePass*` 테스트와 아래 수동 확인이 맡는다.

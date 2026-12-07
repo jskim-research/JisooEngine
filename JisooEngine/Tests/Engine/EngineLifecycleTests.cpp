@@ -172,4 +172,69 @@ void RegisterEngineLifecycleTests(FTestRunner& Runner)
             Test.Expect(!IsObjectAllocated(ActorHandle), "자식 Component 정리 뒤 Actor가 해제되어야 한다.");
             Test.Expect(!IsObjectAllocated(WorldHandle), "전체 자식 계층 정리 뒤 World가 해제되어야 한다.");
         });
+
+    Runner.Add(
+        "EngineLifecycle.BeginDestroyedIsSetBeforeBeginDestroyCall",
+        [](FTestContext& Test)
+        {
+            ULifecycleTestObject::ResetCounters();
+            ULifecycleTestObject* Object = NewObject<ULifecycleTestObject>(nullptr, "StateObject");
+
+            DestroyObject(Object);
+            Test.Expect(Object->GetState() == EObjectState::PendingDestroy, "DestroyObject 직후에는 PendingDestroy여야 한다.");
+            FlushPendingDestroyObjects();
+
+            Test.Expect(
+                ULifecycleTestObject::GetStateObservedInBeginDestroy() == EObjectState::BeginDestroyed,
+                "BeginDestroy 안에서는 이미 BeginDestroyed 상태여야 한다.");
+        });
+
+    Runner.Add(
+        "EngineLifecycle.ActorGetWorldIsNullWhenWorldIsPendingDestroy",
+        [](FTestContext& Test)
+        {
+            UWorld* World = NewObject<UWorld>(nullptr, "GetWorldPolicyWorld");
+            AActor* Actor = World->SpawnActor<AActor>("Actor");
+            Test.Expect(Actor->GetWorld() == World, "Alive World에서는 GetWorld가 World를 반환해야 한다.");
+
+            DestroyObject(World);
+            Test.Expect(World->GetState() == EObjectState::PendingDestroy, "World가 PendingDestroy여야 한다.");
+            Test.Expect(Actor->GetWorld() == nullptr, "World가 PendingDestroy이면 GetWorld는 nullptr이어야 한다.");
+            FlushPendingDestroyObjects();
+        });
+
+    Runner.Add(
+        "EngineLifecycle.PendingDestroyWorldRejectsSpawnAndBeginPlay",
+        [](FTestContext& Test)
+        {
+            ULifecycleTestActor::ResetCounters();
+            UWorld* World = NewObject<UWorld>(nullptr, "RejectWorld");
+            [[maybe_unused]] AActor* Existing = World->SpawnActor<ULifecycleTestActor>("Existing");
+
+            DestroyObject(World);
+            ULifecycleTestActor* Spawned = World->SpawnActor<ULifecycleTestActor>("Late");
+            World->BeginPlay();
+
+            Test.Expect(Spawned == nullptr, "PendingDestroy World의 SpawnActor는 nullptr을 반환해야 한다.");
+            Test.Expect(!World->HasBegunPlay(), "PendingDestroy World의 BeginPlay는 거부되어야 한다.");
+            Test.Expect(ULifecycleTestActor::GetBeginPlayCount() == 0, "거부된 BeginPlay는 Actor에 전달되지 않아야 한다.");
+            Test.Expect(World->GetActors().size() == 1, "거부된 Spawn은 Actor를 추가하지 않아야 한다.");
+            FlushPendingDestroyObjects();
+        });
+
+    Runner.Add(
+        "EngineLifecycle.SpawnDuringWorldBeginDestroyIsRejected",
+        [](FTestContext& Test)
+        {
+            UWorld* World = NewObject<UWorld>(nullptr, "BeginDestroyedWorld");
+            World->BeginPlay();
+            [[maybe_unused]] AActor* Existing = World->SpawnActor<AActor>("Existing");
+            const FObjectHandle WorldHandle = World->GetHandle();
+
+            // 파괴 전파가 끝난 뒤에도 Flush 전까지는 World 객체가 남아 있는 구간을 확인한다.
+            DestroyObject(World);
+            Test.Expect(World->SpawnActor<AActor>("Late") == nullptr, "파괴 요청된 World에는 Actor를 생성할 수 없어야 한다.");
+            FlushPendingDestroyObjects();
+            Test.Expect(!IsObjectAllocated(WorldHandle), "World가 정상 해제되어야 한다.");
+        });
 }

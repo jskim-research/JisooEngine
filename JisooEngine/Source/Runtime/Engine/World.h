@@ -25,10 +25,19 @@ class UWorld : public UObject
     GENERATED_BODY()
 
 public:
+    /**
+     * 이 World에 Actor를 생성한다.
+     * World가 Alive가 아니거나(PendingDestroy 이후) 파괴 전파가 시작됐다면 아무것도 생성하지 않고 nullptr을 반환한다.
+     */
     template<typename TActor>
     [[nodiscard]] TActor* SpawnActor(std::string Name = {})
     {
         static_assert(std::is_base_of_v<AActor, TActor>);
+
+        if (!CanAcceptActors())
+        {
+            return nullptr;
+        }
 
         TActor* Actor = NewObject<TActor>(this, std::move(Name));
         AddActor(Actor);
@@ -43,6 +52,7 @@ public:
     [[nodiscard]] const FScene* GetScene() const;
     [[nodiscard]] bool HasBegunPlay() const;
 
+    /** 파괴 중인 World에서는 시작하지 않는다. */
     void BeginPlay();
     void Tick(float DeltaSeconds);
     void EndPlay();
@@ -55,6 +65,8 @@ protected:
     ~UWorld() override;
 
 private:
+    /** Alive이며 파괴 전파가 시작되지 않은 World만 Actor 생성과 BeginPlay를 허용한다. */
+    [[nodiscard]] bool CanAcceptActors() const;
     void AddActor(AActor* Actor);
     void RouteWorldDestroyed();
 

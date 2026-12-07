@@ -20,7 +20,10 @@ class UActorComponent : public UObject
 public:
     [[nodiscard]] AActor* GetOwner() const;
 
-    /** 등록 중에는 실제 등록 World를 반환하고, 미등록 상태에서는 Owner의 World를 반환한다. */
+    /**
+     * 등록 중에는 등록 시점의 World를 반환하며, World가 파괴 중이어도 정리(OnUnregister)를 위해 유지한다.
+     * 미등록 상태에서는 Owner의 World(Alive일 때만)를 반환한다.
+     */
     [[nodiscard]] UWorld* GetWorld() const;
     [[nodiscard]] bool IsRegistered() const;
     [[nodiscard]] bool HasBegunPlay() const;

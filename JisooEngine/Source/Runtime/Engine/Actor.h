@@ -26,6 +26,10 @@ class AActor : public UObject
     GENERATED_BODY()
 
 public:
+    /**
+     * 소속 World를 반환한다. World가 Alive가 아니면(PendingDestroy 이후) nullptr이다.
+     * 파괴 중 정리 코드는 이 함수 대신 Component의 등록 시점 World(UActorComponent::GetWorld)를 쓴다.
+     */
     [[nodiscard]] UWorld* GetWorld() const;
 
     template<typename TComponent>

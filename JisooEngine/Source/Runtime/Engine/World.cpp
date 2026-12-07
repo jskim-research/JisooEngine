@@ -65,7 +65,7 @@ bool UWorld::HasBegunPlay() const
 
 void UWorld::BeginPlay()
 {
-    if (bHasBegunPlay || bWorldDestroyRouted)
+    if (bHasBegunPlay || !CanAcceptActors())
     {
         return;
     }
@@ -83,7 +83,7 @@ void UWorld::BeginPlay()
 
 void UWorld::Tick(float DeltaSeconds)
 {
-    if (!bHasBegunPlay || bWorldDestroyRouted)
+    if (!bHasBegunPlay || !CanAcceptActors())
     {
         return;
     }
@@ -135,6 +135,11 @@ bool UWorld::IsReadyForFinishDestroy() const
     };
     return std::ranges::none_of(Actors, IsStillAllocated)
         && std::ranges::none_of(DestroyingActors, IsStillAllocated);
+}
+
+bool UWorld::CanAcceptActors() const
+{
+    return IsValid(this) && !bWorldDestroyRouted;
 }
 
 void UWorld::AddActor(AActor* Actor)

@@ -109,8 +109,10 @@ void FlushPendingDestroyObjects()
 
             if (Object->GetState() == EObjectState::PendingDestroy)
             {
-                Object->BeginDestroy();
+                // BeginDestroy 안에서도 이 객체가 이미 파괴 중임을 관찰하도록(IsValid false,
+                // 재진입 DestroyObject 무시) 호출 전에 상태를 바꾼다.
                 Object->SetState(EObjectState::BeginDestroyed);
+                Object->BeginDestroy();
             }
 
             if (!Object->IsReadyForFinishDestroy())

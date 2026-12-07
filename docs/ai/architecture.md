@@ -110,6 +110,7 @@ UClass ── 타입 이름·부모·크기·생성 및 소멸 함수
 - UObject는 `NewObject`로만 생성하며, 생성 전에 `GUObjectArray` 슬롯과 생성 문맥을 확보한다.
 - 리플렉션 UObject는 `const FObjectInitializer&` 생성자만 사용하며, 생성 코드가 이를 명시적으로 전달한다.
 - `DestroyObject`는 파괴 대기 상태만 설정하고 `FlushPendingDestroyObjects`가 `BeginDestroy`, `FinishDestroy`, 실제 소멸과 슬롯 반환을 순서대로 수행한다.
+- 파괴 중 정책(T04): Flush는 `BeginDestroy()` 호출 직전에 `BeginDestroyed`로 바꾼다. 따라서 `BeginDestroy` 안에서 `IsValid(this)`는 false이고 재진입 `DestroyObject`는 무시된다. `AActor::GetWorld()`는 Outer World가 Alive일 때만 반환하며 PendingDestroy 이후에는 `nullptr`이다. 이미 등록된 Component는 정리(`OnUnregister`)를 위해 등록 시점 World를 계속 반환한다. World가 Alive가 아니거나 파괴 전파가 시작됐다면 `SpawnActor`는 `nullptr`을 반환하고 `BeginPlay`·`Tick`은 무시한다.
 - Flush는 현재 대기 목록을 별도 batch로 분리해 처리한다. `BeginDestroy` 중 추가된 파괴 요청은 다음 batch에 보존하며, 자식 객체가 남은 World·Actor는 `IsReadyForFinishDestroy`에서 부모의 실제 해제를 지연한다.
 - `FObjectHandle`은 `Index + Serial`로 슬롯 재사용 뒤 오래된 참조가 새 객체를 가리키지 않게 한다.
 - `TWeakObjectPtr<T>`는 `FObjectHandle`만 저장하는 타입 안전 약한 참조다. `Get()`은 대상이 Alive이고 실제 타입이 `T`일 때만 포인터를 반환하며, 파괴 대기·슬롯 재사용·타입 불일치에서는 `nullptr`이다. 생존을 보장하는 강한 참조(`TObjectPtr`)와 GC는 아직 없으며 T25에서 도입한다.

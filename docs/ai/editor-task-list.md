@@ -44,7 +44,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | E00 | B 배치·변환 | Actor 생성·삭제 UI (구 T27) | - | M | - | 완료 (수동 확인 대기) |
-| E01 | A 편집 기반 | 공용 Selection | - | S~M | 승인 | 미진행 |
+| E01 | A 편집 기반 | 에디터 Context와 공용 Selection | - | S~M | 승인 | 미진행 |
 | E02 | A 편집 기반 | Undo·Redo | E01 | L | 결정·승인 | 미진행 |
 | E03 | B 배치·변환 | Details 패널 Transform 편집 | E01, T01 | M | - | 미진행 |
 | E04 | B 배치·변환 | Viewport 클릭 선택(피킹) | E01, T01 | M | 결정 | 미진행 |
@@ -61,7 +61,7 @@ S = 파일 1~3개 / M = 한 모듈 안 여러 파일, 테스트 포함 / L = 여
 | E15 | D Outliner·Component | Component 목록·추가·삭제 | E01 | M | - | 미진행 |
 | E16 | D Outliner·Component | Component 속성 편집 (구 T17 속성 패널) | E03, E15 | M | 결정 | 미진행 |
 | E17 | D Outliner·Component | 다중 선택 | E01, E05 | M | - | 미진행 |
-| E18 | E Play·장면 | Play/Stop 버튼과 상태 표시 (구 T17 UI) | T17 | S~M | - | 미진행 |
+| E18 | E Play·장면 | Play/Stop 버튼과 상태 표시 (구 T17 UI) | E01, T17 | S~M | - | 미진행 |
 | E19 | E Play·장면 | 장면 저장·열기 메뉴 (구 T16 UI) | T16 | S~M | - | 미진행 |
 
 ## 의존 순서 한눈에 보기
@@ -77,7 +77,7 @@ E01 Selection ─┬─ E02 Undo·Redo
                ├─ E13 단축키·가시성 / E14 이름·계층
                └─ E09 하이라이트 (E08 필요)
 E08 Grid / E10 카메라 / E11 분할 / E12 Frame      (Selection 없이 가능)
-T17 ─ E18 Play/Stop          T16 ─ E19 저장·열기
+T17 ─ E18 Play/Stop (E01도 필요)          T16 ─ E19 저장·열기
 ```
 
 E02(Undo)를 일찍 하면 이후 편집 기능이 처음부터 명령으로 기록된다. 늦추면 E03·E05·E13·E15의 편집 경로를 나중에 다시 감싸야 한다.
@@ -97,19 +97,22 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 
 ## A. 편집 기반
 
-### E01 공용 Selection — **승인 필요**
+### E01 에디터 Context와 공용 Selection — **승인 필요**
 - 상태: 미진행
-- 목표: 지금 World Outliner 안에만 있는 선택을 Outliner·Details·Viewport가 함께 쓰게 한다.
+- 목표: 에디터 전체가 공유하는 상태를 담는 `FEditorContext`를 만들고, 첫 항목으로 지금 World Outliner 안에만 있는 선택을 옮겨 Outliner·Details·Viewport가 함께 쓰게 한다.
 - 선행: 없음
-- 변경 범위: `Editor/UI`(선택 상태, `FWorldOutlinerPanel`, `FEditorUI`), 테스트
+- 설계 방향(2026-12-07 사용자 제안): `FEditorEngine`이 `FEditorContext`를 소유하고 `FEditorUI`와 Panel·Viewport에는 참조를 넘긴다. 처음에는 Selection(작은 `FEditorSelection` 타입)만 담고, Undo(E02)·기즈모 설정(E05·E07)·Play 상태(E18)는 해당 Task에서 추가한다.
+- 넣는 기준: 에디터 전체가 공유하는 상태만 넣는다(특정 Panel 전용 상태는 넣지 않는다).
+- 변경 범위: `Editor/Engine`(Context 소유), `Editor/UI`(`FEditorUI`, `FWorldOutlinerPanel`), 테스트. 파일 위치는 구현 전에 함께 알린다. Runtime·Game은 바꾸지 않는다.
 - 완료 조건: 선택·해제, 파괴된 Actor의 선택이 자동으로 비는 것(`TWeakObjectPtr`)을 테스트. 수동 확인: Outliner 선택이 유지됨.
 - 크기: S~M
-- 승인 필요: A) `FEditorUI`가 소유하는 작은 선택 타입을 추가한다(권장: Panel끼리 서로 몰라도 됨). B) Outliner에 두고 조회 함수만 연다(새 타입은 없지만 다른 Panel이 Outliner에 의존).
+- 승인 필요: 새 추상화를 추가하므로 구현 시작 전에 승인받는다. 버린 안: `FEditorUI` 멤버(UI가 아닌 코드가 UI에 의존), Outliner에 두고 조회만 열기(다른 Panel이 Outliner에 의존).
 
 ### E02 Undo·Redo — **결정·승인 필요**
 - 상태: 미진행
 - 목표: 생성·삭제·Transform 편집을 Ctrl+Z / Ctrl+Y로 되돌린다.
 - 선행: E01
+- 상태 위치: Undo·Redo 기록은 E01의 `FEditorContext`에 둔다.
 - 변경 범위: `Editor`(기록 구조, 단축키), 편집 기능의 호출 경로, 테스트
 - 완료 조건: 적용 → Undo → Redo 왕복이 같은 값이 됨(테스트). 드래그 한 번은 기록 하나. 삭제한 Actor의 Undo 범위(타입·Transform·색 복원)를 문서화.
 - 크기: L
@@ -164,6 +167,7 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 - 상태: 미진행
 - 목표: 선택한 Actor에 축 기즈모를 그리고 끌어서 옮긴다. 로컬·월드 좌표를 전환한다.
 - 선행: E01, T01
+- 상태 위치: 기즈모 모드와 로컬·월드 설정은 E01의 `FEditorContext`에 둔다.
 - 변경 범위: `Editor/Viewport`, `Editor/UI`(그리기·입력), 방안에 따라 `JisooEngine/ThirdParty`
 - 완료 조건: 이동량이 Actor Transform에 반영되고 로컬·월드 축이 올바름(테스트). 직접 구현이면 축 투영·드래그 계산을, 라이브러리면 행렬 변환 경계(행벡터·왼손 좌표계)를 테스트. 기즈모를 끄는 동안 카메라·클릭 선택이 반응하지 않음. 수동 확인: 축 방향으로 끌면 그 방향으로 이동.
 - 크기: M~L
@@ -190,6 +194,7 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 - 상태: 미진행
 - 목표: 간격(예: 10cm, 15도, 0.1배)에 맞춰 움직이고 켜고 끌 수 있다.
 - 선행: E06
+- 상태 위치: 스냅 설정은 E01의 `FEditorContext`에 둔다.
 - 변경 범위: `Editor/Viewport`, `Editor/UI`
 - 완료 조건: 반올림 계산(음수·경계 포함) 테스트. 수동 확인: 스냅 단위로 움직임.
 - 크기: S
@@ -298,7 +303,8 @@ E01이 끝나면 E03, E04, E15를 다음 묶음으로 맡길 수 있다. E04와 
 ### E18 Play/Stop 버튼과 상태 표시 (구 T17의 UI 부분)
 - 상태: 미진행
 - 목표: 툴바에서 Play·Stop을 누르고 지금 상태를 알 수 있다. World 분리와 복원은 [T17](task-list.md)이 한다.
-- 선행: T17
+- 선행: E01, T17
+- 상태 위치: 편집·Play 상태는 E01의 `FEditorContext`에 둔다.
 - 변경 범위: `Editor/UI`, `Editor/Engine`
 - 완료 조건: Play 중 편집 기능의 허용 범위를 정하고, Stop 뒤 Selection이 유효한 객체만 가리킴(테스트). Viewport 카메라·Layout 복원 범위를 정한다.
 - 크기: S~M

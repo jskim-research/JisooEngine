@@ -105,6 +105,30 @@ void UPrimitiveComponent::OnRegister()
     }
 }
 
+void UPrimitiveComponent::RecreateSceneProxy()
+{
+    if (!PrimitiveSceneHandle.IsSet())
+    {
+        return;
+    }
+
+    UWorld* World = GetWorld();
+    FScene* Scene = World != nullptr ? World->GetScene() : nullptr;
+    if (Scene == nullptr)
+    {
+        return;
+    }
+
+    // Proxy를 갱신하는 경로가 값 단위 Update뿐이라 색처럼 Geometry·Material 입력은 Proxy를 다시 만들어 반영한다.
+    Scene->RemovePrimitive(PrimitiveSceneHandle);
+    PrimitiveSceneHandle = {};
+    std::unique_ptr<FPrimitiveSceneProxy> Proxy = CreateSceneProxy();
+    if (Proxy != nullptr)
+    {
+        PrimitiveSceneHandle = Scene->AddPrimitive(std::move(Proxy));
+    }
+}
+
 void UPrimitiveComponent::OnUnregister()
 {
     if (PrimitiveSceneHandle.IsSet())

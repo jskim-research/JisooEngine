@@ -9,7 +9,7 @@
 class FTriangleSceneProxy final : public FPrimitiveSceneProxy
 {
 public:
-    explicit FTriangleSceneProxy(const FPrimitiveSceneDescription& Description);
+    FTriangleSceneProxy(const FPrimitiveSceneDescription& Description, const FLinearColor& BaseColor);
 
     void GatherMeshBatches(FMeshBatchCollector& Collector) const override;
 

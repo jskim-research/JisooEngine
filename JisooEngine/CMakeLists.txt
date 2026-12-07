@@ -253,6 +253,7 @@ if(BUILD_TESTING)
     add_test(NAME Jisoo.Input COMMAND JisooEngineTests --suite Input)
     add_test(NAME Jisoo.Renderer COMMAND JisooEngineTests --suite Renderer)
     add_test(NAME Jisoo.FrameTimer COMMAND JisooEngineTests --suite FrameTimer)
+    add_test(NAME Jisoo.WorldOutlinerActions COMMAND JisooEngineTests --suite WorldOutlinerActions)
     add_test(
         NAME JisooHeaderGenerator
         COMMAND "${Python3_EXECUTABLE}" "${JISOO_HEADER_GENERATOR}" --self-test

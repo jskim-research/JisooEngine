@@ -1,5 +1,6 @@
 #include "Editor/UI/WorldOutlinerPanel.h"
 
+#include "Editor/UI/WorldOutlinerActions.h"
 #include "Runtime/Engine/Actor.h"
 #include "Runtime/Engine/World.h"
 
@@ -32,7 +33,7 @@ bool ContainsCaseInsensitive(std::string_view Text, std::string_view Search)
 }
 }
 
-void FWorldOutlinerPanel::Draw(const UWorld& World)
+void FWorldOutlinerPanel::Draw(UWorld& World)
 {
     if (!bOpen)
     {
@@ -42,6 +43,9 @@ void FWorldOutlinerPanel::Draw(const UWorld& World)
     const bool bDrawContents = ImGui::Begin("World Outliner", &bOpen);
     if (bDrawContents && bOpen)
     {
+        DrawSpawnControls(World);
+        ImGui::Separator();
+
         ImGui::SetNextItemWidth(-1.0f);
         ImGui::InputTextWithHint(
             "##ActorSearch",
@@ -78,6 +82,39 @@ void FWorldOutlinerPanel::Draw(const UWorld& World)
     {
         ResetState();
     }
+}
+
+void FWorldOutlinerPanel::DrawSpawnControls(UWorld& World)
+{
+    ImGui::DragFloat3("Location", SpawnLocation.data(), 1.0f);
+    ImGui::ColorEdit3("Color", SpawnColorSRGB.data());
+
+    if (ImGui::Button("Spawn Triangle"))
+    {
+        ++SpawnCounter;
+        const FLinearColor Color = FLinearColor::FromSRGB(
+            SpawnColorSRGB[0],
+            SpawnColorSRGB[1],
+            SpawnColorSRGB[2]);
+        AActor* Spawned = WorldOutlinerActions::SpawnTriangleActor(
+            &World,
+            "Triangle_" + std::to_string(SpawnCounter),
+            {SpawnLocation[0], SpawnLocation[1], SpawnLocation[2]},
+            Color);
+        if (Spawned != nullptr)
+        {
+            SelectedActor = Spawned;
+        }
+    }
+
+    ImGui::SameLine();
+    ImGui::BeginDisabled(SelectedActor.Get() == nullptr);
+    if (ImGui::Button("Destroy Selected"))
+    {
+        WorldOutlinerActions::DestroyActor(&World, SelectedActor.Get());
+        SelectedActor.Reset();
+    }
+    ImGui::EndDisabled();
 }
 
 void FWorldOutlinerPanel::SetOpen(bool bInOpen)

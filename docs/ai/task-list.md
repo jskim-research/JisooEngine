@@ -52,11 +52,11 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T14 | C 장면 | 수동 Property 등록 | T03 | M~L | 승인 | 미진행 |
 | T15 | C 장면 | 직렬화·논리 Asset 경로 | T10, T14 | L | 결정 | 미진행 |
 | T16 | C 장면 | Level·장면 저장·로드 | T15 | L | 승인 | 미진행 |
-| T17 | C 장면 | World Context·편집↔플레이 전환 | T16 | L | - | 미진행 |
+| T17 | C 장면 | World Context·편집↔플레이 전환 | T01, T16 | L | - | 미진행 |
 | T18 | D 충돌·이동 | 충돌 라이브러리·충돌체 결정 | - | S~M | 결정 | 미진행 |
 | T19 | D 충돌·이동 | Collision Component·충돌 월드 | T10, T18 | L | 승인 | 미진행 |
 | T20 | D 충돌·이동 | Raycast·Sweep·Overlap | T01, T19 | L | - | 미진행 |
-| T21 | D 충돌·이동 | 이동 입력·추적 카메라·Fixed Tick | T02, T20 | L | - | 미진행 |
+| T21 | D 충돌·이동 | 이동 입력·추적 카메라·Fixed Tick | T01, T02, T20 | L | - | 미진행 |
 | T22 | E 진단·실행 | Debug Draw·상태 표시 | T07, T19 | M | - | 미진행 |
 | T23 | E 진단·실행 | Debug Layer·PIX·DRED | (T06 권장) | S~M | - | 미진행 |
 | T24 | E 진단·실행 | 패키징·exe·PDB 보존 | T16 | M | - | 미진행 |
@@ -232,9 +232,10 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 ### T17 World Context와 편집 ↔ 플레이 전환
 - 상태: 미진행
 - 목표: Editor World와 Play World를 분리해 실행 후 편집 상태를 복원한다.
-- 선행: T16
+- 선행: T01, T16
 - 변경 범위: `Runtime/Engine`(World Context), `Editor/Engine`, `Editor/UI`(Play/Stop, 속성 패널), 공용 Selection
-- 완료 조건: Play 중 변경이 Stop 후 사라지고 편집 상태가 유지됨(테스트). Editor World와 Play World가 별도 Scene을 가짐. 속성 패널에서 선택 Actor의 Property 편집 가능. Viewport Camera·Layout 상태 복원 범위도 이 Task에서 결정.
+- 회전 규칙: 회전은 Quaternion으로 저장·합성·보간하고 Rotator(Euler)는 사용자 입력과 표시 경계에서만 쓴다. Pitch ±90도 부근에서 Quaternion을 Rotator로 되돌린 값을 저장했다가 다시 읽어 쓰는 구조는 만들지 않는다(그 구간에서 Yaw·Roll 분해가 모호하다. T01 결정 문서 참조).
+- 완료 조건: Play 중 변경이 Stop 후 사라지고 편집 상태가 유지됨(테스트). Editor World와 Play World가 별도 Scene을 가짐. 속성 패널에서 선택 Actor의 Property 편집 가능. 속성 패널의 Rotator 표시·입력은 Quaternion과 상호 변환만 하고 저장되는 값은 Quaternion이며, 패널에서 Rotator를 편집해도 Pitch ±90도 근처에서 값이 튀지 않음(테스트). Viewport Camera·Layout 상태 복원 범위도 이 Task에서 결정.
 - 크기: L (World Context / Play 전환 / 속성 패널로 분할 권장)
 
 ### T25 GC와 강한 참조 `TObjectPtr` — **승인 필요 · 결정 필요**
@@ -274,9 +275,10 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 ### T21 이동 입력·추적 카메라와 Fixed Tick
 - 상태: 미진행
 - 목표: Game에서 입력으로 이동체를 움직이고 카메라가 따라가게 한다. Physics는 Fixed Tick으로 분리한다.
-- 선행: T20, T02
+- 선행: T01, T02, T20
+- 회전 규칙: 회전은 Quaternion으로 저장·합성·보간하고 Rotator(Euler)는 사용자 입력과 표시 경계에서만 쓴다. Pitch ±90도 부근에서 Quaternion을 Rotator로 되돌린 값을 저장했다가 다시 읽어 쓰는 구조는 만들지 않는다(T01 결정 문서 참조).
 - 변경 범위: `Runtime/Engine`(Tick 구조, Fixed Tick accumulator), 입력 매핑, `Runtime/Engine/Viewport`(Game Viewport Client 카메라), `JisooGame/Source/Runtime`(필요 시)
-- 완료 조건: accumulator·최대 substep·느린 프레임 처리 정책이 문서화되고 단위 테스트(프레임 시간이 달라도 Fixed 스텝 수 일정) 통과. 프레임 순서 `입력 → 이동·충돌 → 카메라 → 렌더`가 테스트로 고정됨. Game 실행에서 이동체와 추적 카메라 동작을 수동 확인.
+- 완료 조건: accumulator·최대 substep·느린 프레임 처리 정책이 문서화되고 단위 테스트(프레임 시간이 달라도 Fixed 스텝 수 일정) 통과. 프레임 순서 `입력 → 이동·충돌 → 카메라 → 렌더`가 테스트로 고정됨. Game Viewport 카메라의 Pitch·Yaw 입력은 Quaternion 또는 clamp된 Pitch·Yaw 상태에서 만들고 Rotator를 되읽어 재저장하지 않으며, Pitch ±90도 부근 입력에서 ViewMatrix가 뒤집히지 않음(테스트). Game 실행에서 이동체와 추적 카메라 동작을 수동 확인.
 - 크기: L
 - 비고: Tick Function·Manager 도입은 여전히 보류. 필요성이 생기면 별도 승인 Task로 만든다.
 

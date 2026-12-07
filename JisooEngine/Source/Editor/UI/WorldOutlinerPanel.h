@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Runtime/CoreUObject/ObjectHandle.h"
+#include "Runtime/CoreUObject/WeakObjectPtr.h"
 
 #include <array>
 
+class AActor;
 class UWorld;
 
 /** World의 현재 Actor 목록을 검색·선택할 수 있는 최소 Editor Panel이다. */
@@ -19,6 +20,6 @@ private:
     void ResetState();
 
     std::array<char, 128> SearchText{};
-    FObjectHandle SelectedActor;
+    TWeakObjectPtr<AActor> SelectedActor;
     bool bOpen = true;
 };

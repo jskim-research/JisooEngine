@@ -64,9 +64,9 @@ void FWorldOutlinerPanel::Draw(const UWorld& World)
             const char* Label = Actor->GetName().empty()
                 ? "<Unnamed Actor>"
                 : Actor->GetName().c_str();
-            if (ImGui::Selectable(Label, SelectedActor == ActorHandle))
+            if (ImGui::Selectable(Label, SelectedActor == TWeakObjectPtr<AActor>(Actor)))
             {
-                SelectedActor = ActorHandle;
+                SelectedActor = Actor;
             }
             ImGui::PopID();
             ImGui::PopID();
@@ -98,5 +98,5 @@ bool FWorldOutlinerPanel::IsOpen() const noexcept
 void FWorldOutlinerPanel::ResetState()
 {
     SearchText.fill('\0');
-    SelectedActor = {};
+    SelectedActor.Reset();
 }

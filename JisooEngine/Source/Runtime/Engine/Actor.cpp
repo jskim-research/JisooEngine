@@ -25,10 +25,10 @@ bool AActor::DestroyComponent(UActorComponent* Component)
         return false;
     }
 
-    const FObjectHandle ComponentHandle = Component->GetHandle();
-    if (RootComponentHandle == ComponentHandle)
+    const TWeakObjectPtr<UActorComponent> ComponentRef(Component);
+    if (RootComponent.GetHandle() == ComponentRef.GetHandle())
     {
-        RootComponentHandle = {};
+        RootComponent.Reset();
     }
 
     if (USceneComponent* SceneComponent = Cast<USceneComponent>(Component))
@@ -42,8 +42,8 @@ bool AActor::DestroyComponent(UActorComponent* Component)
     }
 
     Component->UnregisterComponent();
-    std::erase(OwnedComponents, ComponentHandle);
-    DestroyingComponents.push_back(ComponentHandle);
+    std::erase(OwnedComponents, ComponentRef);
+    DestroyingComponents.push_back(ComponentRef);
     DestroyObject(Component);
     return true;
 }
@@ -52,9 +52,9 @@ std::vector<UActorComponent*> AActor::GetComponents() const
 {
     std::vector<UActorComponent*> Result;
     Result.reserve(OwnedComponents.size());
-    for (const FObjectHandle Handle : OwnedComponents)
+    for (const TWeakObjectPtr<UActorComponent>& ComponentRef : OwnedComponents)
     {
-        if (UActorComponent* Component = Cast<UActorComponent>(ResolveObject(Handle)))
+        if (UActorComponent* Component = ComponentRef.Get())
         {
             Result.push_back(Component);
         }
@@ -66,7 +66,7 @@ bool AActor::SetRootComponent(USceneComponent* Component)
 {
     if (Component == nullptr)
     {
-        RootComponentHandle = {};
+        RootComponent.Reset();
         return true;
     }
 
@@ -76,13 +76,13 @@ bool AActor::SetRootComponent(USceneComponent* Component)
     }
 
     Component->DetachFromParent();
-    RootComponentHandle = Component->GetHandle();
+    RootComponent = Component;
     return true;
 }
 
 USceneComponent* AActor::GetRootComponent() const
 {
-    return Cast<USceneComponent>(ResolveObject(RootComponentHandle));
+    return RootComponent.Get();
 }
 
 bool AActor::HasBegunPlay() const
@@ -115,9 +115,9 @@ bool AActor::IsReadyForFinishDestroy() const
         return false;
     }
 
-    const auto IsStillAllocated = [](FObjectHandle Handle)
+    const auto IsStillAllocated = [](const TWeakObjectPtr<UActorComponent>& ComponentRef)
     {
-        return IsObjectAllocated(Handle);
+        return ComponentRef.IsAllocated();
     };
     return std::ranges::none_of(OwnedComponents, IsStillAllocated)
         && std::ranges::none_of(DestroyingComponents, IsStillAllocated);
@@ -133,13 +133,13 @@ bool AActor::AddOwnedComponent(UActorComponent* Component)
     }
 
     Component->RegisterComponent(this);
-    OwnedComponents.push_back(Component->GetHandle());
+    OwnedComponents.push_back(TWeakObjectPtr<UActorComponent>(Component));
 
-    if (!RootComponentHandle.IsSet())
+    if (!RootComponent.GetHandle().IsSet())
     {
         if (USceneComponent* SceneComponent = Cast<USceneComponent>(Component))
         {
-            RootComponentHandle = SceneComponent->GetHandle();
+            RootComponent = SceneComponent;
         }
     }
 
@@ -156,7 +156,7 @@ bool AActor::OwnsComponent(const UActorComponent* Component) const
     {
         return false;
     }
-    return std::ranges::find(OwnedComponents, Component->GetHandle()) != OwnedComponents.end();
+    return std::ranges::find(OwnedComponents, TWeakObjectPtr<UActorComponent>(Component)) != OwnedComponents.end();
 }
 
 void AActor::DispatchBeginPlay()
@@ -167,10 +167,10 @@ void AActor::DispatchBeginPlay()
     }
 
     bHasBegunPlay = true;
-    const std::vector<FObjectHandle> ComponentSnapshot = OwnedComponents;
-    for (const FObjectHandle Handle : ComponentSnapshot)
+    const std::vector<TWeakObjectPtr<UActorComponent>> ComponentSnapshot = OwnedComponents;
+    for (const TWeakObjectPtr<UActorComponent>& ComponentRef : ComponentSnapshot)
     {
-        if (UActorComponent* Component = Cast<UActorComponent>(ResolveObject(Handle)))
+        if (UActorComponent* Component = ComponentRef.Get())
         {
             Component->DispatchBeginPlay();
         }
@@ -185,12 +185,12 @@ void AActor::DispatchTick(float DeltaSeconds)
         return;
     }
 
-    const std::vector<FObjectHandle> ComponentSnapshot = OwnedComponents;
+    const std::vector<TWeakObjectPtr<UActorComponent>> ComponentSnapshot = OwnedComponents;
     Tick(DeltaSeconds);
 
-    for (const FObjectHandle Handle : ComponentSnapshot)
+    for (const TWeakObjectPtr<UActorComponent>& ComponentRef : ComponentSnapshot)
     {
-        if (UActorComponent* Component = Cast<UActorComponent>(ResolveObject(Handle)))
+        if (UActorComponent* Component = ComponentRef.Get())
         {
             Component->DispatchTick(DeltaSeconds);
         }
@@ -204,11 +204,11 @@ void AActor::DispatchEndPlay()
         return;
     }
 
-    const std::vector<FObjectHandle> ComponentSnapshot = OwnedComponents;
+    const std::vector<TWeakObjectPtr<UActorComponent>> ComponentSnapshot = OwnedComponents;
     EndPlay();
-    for (const FObjectHandle Handle : ComponentSnapshot)
+    for (const TWeakObjectPtr<UActorComponent>& ComponentRef : ComponentSnapshot)
     {
-        if (UActorComponent* Component = Cast<UActorComponent>(ResolveObject(Handle)))
+        if (UActorComponent* Component = ComponentRef.Get())
         {
             Component->DispatchEndPlay();
         }
@@ -226,10 +226,10 @@ void AActor::RouteActorDestroyed()
     bActorDestroyRouted = true;
     DispatchEndPlay();
 
-    const std::vector<FObjectHandle> ComponentSnapshot = OwnedComponents;
-    for (const FObjectHandle Handle : ComponentSnapshot)
+    const std::vector<TWeakObjectPtr<UActorComponent>> ComponentSnapshot = OwnedComponents;
+    for (const TWeakObjectPtr<UActorComponent>& ComponentRef : ComponentSnapshot)
     {
-        if (UActorComponent* Component = Cast<UActorComponent>(ResolveObject(Handle)))
+        if (UActorComponent* Component = ComponentRef.Get())
         {
             Component->UnregisterComponent();
             DestroyObject(Component);
@@ -240,5 +240,5 @@ void AActor::RouteActorDestroyed()
         OwnedComponents.begin(),
         OwnedComponents.end());
     OwnedComponents.clear();
-    RootComponentHandle = {};
+    RootComponent.Reset();
 }

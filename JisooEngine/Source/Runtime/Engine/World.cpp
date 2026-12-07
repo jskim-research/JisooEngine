@@ -20,15 +20,15 @@ bool UWorld::DestroyActor(AActor* Actor)
         return false;
     }
 
-    const FObjectHandle ActorHandle = Actor->GetHandle();
-    const auto ActorIterator = std::ranges::find(Actors, ActorHandle);
+    const TWeakObjectPtr<AActor> ActorRef(Actor);
+    const auto ActorIterator = std::ranges::find(Actors, ActorRef);
     if (ActorIterator == Actors.end())
     {
         return false;
     }
 
     Actors.erase(ActorIterator);
-    DestroyingActors.push_back(ActorHandle);
+    DestroyingActors.push_back(ActorRef);
     Actor->RouteActorDestroyed();
     DestroyObject(Actor);
     return true;
@@ -38,9 +38,9 @@ std::vector<AActor*> UWorld::GetActors() const
 {
     std::vector<AActor*> Result;
     Result.reserve(Actors.size());
-    for (const FObjectHandle Handle : Actors)
+    for (const TWeakObjectPtr<AActor>& ActorRef : Actors)
     {
-        if (AActor* Actor = Cast<AActor>(ResolveObject(Handle)))
+        if (AActor* Actor = ActorRef.Get())
         {
             Result.push_back(Actor);
         }
@@ -71,10 +71,10 @@ void UWorld::BeginPlay()
     }
 
     bHasBegunPlay = true;
-    const std::vector<FObjectHandle> ActorSnapshot = Actors;
-    for (const FObjectHandle Handle : ActorSnapshot)
+    const std::vector<TWeakObjectPtr<AActor>> ActorSnapshot = Actors;
+    for (const TWeakObjectPtr<AActor>& ActorRef : ActorSnapshot)
     {
-        if (AActor* Actor = Cast<AActor>(ResolveObject(Handle)))
+        if (AActor* Actor = ActorRef.Get())
         {
             Actor->DispatchBeginPlay();
         }
@@ -88,10 +88,10 @@ void UWorld::Tick(float DeltaSeconds)
         return;
     }
 
-    const std::vector<FObjectHandle> ActorSnapshot = Actors;
-    for (const FObjectHandle Handle : ActorSnapshot)
+    const std::vector<TWeakObjectPtr<AActor>> ActorSnapshot = Actors;
+    for (const TWeakObjectPtr<AActor>& ActorRef : ActorSnapshot)
     {
-        if (AActor* Actor = Cast<AActor>(ResolveObject(Handle)))
+        if (AActor* Actor = ActorRef.Get())
         {
             Actor->DispatchTick(DeltaSeconds);
         }
@@ -105,10 +105,10 @@ void UWorld::EndPlay()
         return;
     }
 
-    const std::vector<FObjectHandle> ActorSnapshot = Actors;
-    for (const FObjectHandle Handle : ActorSnapshot)
+    const std::vector<TWeakObjectPtr<AActor>> ActorSnapshot = Actors;
+    for (const TWeakObjectPtr<AActor>& ActorRef : ActorSnapshot)
     {
-        if (AActor* Actor = Cast<AActor>(ResolveObject(Handle)))
+        if (AActor* Actor = ActorRef.Get())
         {
             Actor->DispatchEndPlay();
         }
@@ -129,9 +129,9 @@ bool UWorld::IsReadyForFinishDestroy() const
         return false;
     }
 
-    const auto IsStillAllocated = [](FObjectHandle Handle)
+    const auto IsStillAllocated = [](const TWeakObjectPtr<AActor>& ActorRef)
     {
-        return IsObjectAllocated(Handle);
+        return ActorRef.IsAllocated();
     };
     return std::ranges::none_of(Actors, IsStillAllocated)
         && std::ranges::none_of(DestroyingActors, IsStillAllocated);
@@ -144,7 +144,7 @@ void UWorld::AddActor(AActor* Actor)
         return;
     }
 
-    Actors.push_back(Actor->GetHandle());
+    Actors.push_back(TWeakObjectPtr<AActor>(Actor));
     if (bHasBegunPlay)
     {
         Actor->DispatchBeginPlay();
@@ -161,10 +161,10 @@ void UWorld::RouteWorldDestroyed()
     bWorldDestroyRouted = true;
     EndPlay();
 
-    const std::vector<FObjectHandle> ActorSnapshot = Actors;
-    for (const FObjectHandle Handle : ActorSnapshot)
+    const std::vector<TWeakObjectPtr<AActor>> ActorSnapshot = Actors;
+    for (const TWeakObjectPtr<AActor>& ActorRef : ActorSnapshot)
     {
-        if (AActor* Actor = Cast<AActor>(ResolveObject(Handle)))
+        if (AActor* Actor = ActorRef.Get())
         {
             Actor->RouteActorDestroyed();
             DestroyObject(Actor);

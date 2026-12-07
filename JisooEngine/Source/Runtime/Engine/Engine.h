@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Runtime/CoreUObject/ObjectHandle.h"
+#include "Runtime/CoreUObject/WeakObjectPtr.h"
 #include "Runtime/Input/InputRouter.h"
 #include "Runtime/Input/InputSystem.h"
 #include "Runtime/Platform/WindowEvent.h"
@@ -83,7 +83,7 @@ private:
     FInputSystem InputSystem;
     FInputRouter InputRouter;
     std::unique_ptr<FRenderer> Renderer;
-    std::vector<FObjectHandle> Worlds;
+    std::vector<TWeakObjectPtr<UWorld>> Worlds;
     bool bWindowMinimized = false;
     bool bInitialized = false;
 };

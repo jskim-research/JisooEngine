@@ -2,6 +2,7 @@
 
 #include "Runtime/CoreUObject/Object.h"
 #include "Runtime/CoreUObject/ObjectGlobals.h"
+#include "Runtime/CoreUObject/WeakObjectPtr.h"
 
 #include <string>
 #include <type_traits>
@@ -18,7 +19,7 @@ class UWorld;
 UCLASS()
 /**
  * World에 배치되는 게임 객체이며 자신에게 속한 Component의 생명주기를 관리한다.
- * Component 메모리는 객체 시스템이 해제하고 Actor는 Handle 컨테이너로 논리적 소유 관계를 유지한다.
+ * Component 메모리는 객체 시스템이 해제하고 Actor는 약한 참조 컨테이너로 논리적 소유 관계를 유지한다.
  */
 class AActor : public UObject
 {
@@ -85,9 +86,9 @@ private:
     void DispatchEndPlay();
     void RouteActorDestroyed();
 
-    std::vector<FObjectHandle> OwnedComponents;
-    std::vector<FObjectHandle> DestroyingComponents;
-    FObjectHandle RootComponentHandle;
+    std::vector<TWeakObjectPtr<UActorComponent>> OwnedComponents;
+    std::vector<TWeakObjectPtr<UActorComponent>> DestroyingComponents;
+    TWeakObjectPtr<USceneComponent> RootComponent;
     bool bHasBegunPlay = false;
     bool bActorDestroyRouted = false;
 

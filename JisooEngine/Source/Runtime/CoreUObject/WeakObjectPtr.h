@@ -17,8 +17,6 @@
 template<typename T>
 class TWeakObjectPtr final
 {
-    static_assert(std::is_base_of_v<UObject, T>, "TWeakObjectPtr의 대상은 UObject 파생 타입이어야 한다.");
-
 public:
     TWeakObjectPtr() = default;
     TWeakObjectPtr(std::nullptr_t) {}
@@ -48,6 +46,7 @@ public:
     /** 대상이 Alive이고 실제 타입이 T 또는 그 파생일 때만 반환한다. 아니면 nullptr이다. */
     [[nodiscard]] T* Get() const
     {
+        static_assert(std::is_base_of_v<UObject, T>, "TWeakObjectPtr의 대상은 UObject 파생 타입이어야 한다.");
         return Cast<T>(ResolveObject(Handle));
     }
 

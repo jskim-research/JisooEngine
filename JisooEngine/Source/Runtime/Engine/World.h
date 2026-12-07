@@ -2,6 +2,7 @@
 
 #include "Runtime/CoreUObject/Object.h"
 #include "Runtime/CoreUObject/ObjectGlobals.h"
+#include "Runtime/CoreUObject/WeakObjectPtr.h"
 
 #include <string>
 #include <type_traits>
@@ -57,8 +58,8 @@ private:
     void AddActor(AActor* Actor);
     void RouteWorldDestroyed();
 
-    std::vector<FObjectHandle> Actors;
-    std::vector<FObjectHandle> DestroyingActors;
+    std::vector<TWeakObjectPtr<AActor>> Actors;
+    std::vector<TWeakObjectPtr<AActor>> DestroyingActors;
     std::unique_ptr<FScene> Scene;
     bool bHasBegunPlay = false;
     bool bWorldDestroyRouted = false;

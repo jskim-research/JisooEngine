@@ -40,8 +40,8 @@ private:
     [[nodiscard]] bool IsDescendantOf(const USceneComponent* Component) const;
     void MarkWorldTransformDirty();
 
-    FObjectHandle AttachParentHandle;
-    std::vector<FObjectHandle> AttachChildren;
+    TWeakObjectPtr<USceneComponent> AttachParent;
+    std::vector<TWeakObjectPtr<USceneComponent>> AttachChildren;
     FTransform RelativeTransform;
     mutable FMatrix ComponentToWorld = FMatrix::Identity();
     mutable bool bWorldTransformDirty = true;

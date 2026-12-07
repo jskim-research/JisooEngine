@@ -4,11 +4,11 @@
 
 ## UObject 참조와 생명주기
 
-- [ ] 컨테이너와 객체 관계에 직접 저장한 `FObjectHandle`을 타입 안전한 UObject 포인터 래퍼로 교체한다.
+- [x] 컨테이너와 객체 관계에 직접 저장한 `FObjectHandle`을 타입 안전한 UObject 포인터 래퍼로 교체한다.
   - World → Actor, Actor → Component처럼 생존을 보장하는 관계는 `TObjectPtr<T>`에 해당하는 강한 참조가 필요하다.
   - 외부 관찰자처럼 생존을 보장하지 않는 관계는 `TWeakObjectPtr<T>`에 해당하는 약한 참조가 필요하다.
   - `std::shared_ptr`이 아니라 `GUObjectArray`, GC와 Property 참조 추적을 이해하는 전용 타입으로 구현한다.
-  - 메모: T03(약한 참조 `TWeakObjectPtr`)에서 처리한다. 강한 참조 `TObjectPtr`은 T25(GC·강한 참조)로 넘긴다.
+  - 메모: T03(약한 참조 `TWeakObjectPtr`)에서 처리했다. 강한 참조 `TObjectPtr`은 T25(GC·강한 참조)로 넘긴다.
 - [ ] `Component → Owner`와 `SceneComponent → AttachParent/Children` 관계가 강한 참조인지 약한 참조인지 GC·직렬화·복제 요구와 함께 확정한다.
   - 메모: T03에서는 `TWeakObjectPtr`로 통일하고, 강/약 결정은 T25(GC·강한 참조)에서 처리한다.
 - [ ] `AActor::GetWorld()`가 `PendingDestroy` 또는 `BeginDestroyed` World를 언제부터 `nullptr`로 취급할지 확정한다.

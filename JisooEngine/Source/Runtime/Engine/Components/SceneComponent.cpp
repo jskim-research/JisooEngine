@@ -32,8 +32,8 @@ bool USceneComponent::AttachToComponent(USceneComponent* InParent)
     }
 
     DetachFromParent();
-    AttachParentHandle = InParent->GetHandle();
-    InParent->AttachChildren.push_back(GetHandle());
+    AttachParent = InParent;
+    InParent->AttachChildren.push_back(TWeakObjectPtr<USceneComponent>(this));
     MarkWorldTransformDirty();
     return true;
 }
@@ -43,26 +43,25 @@ void USceneComponent::DetachFromParent()
     USceneComponent* Parent = GetAttachParent();
     if (Parent != nullptr)
     {
-        const FObjectHandle ThisHandle = GetHandle();
-        std::erase(Parent->AttachChildren, ThisHandle);
+        std::erase(Parent->AttachChildren, TWeakObjectPtr<USceneComponent>(this));
     }
 
-    AttachParentHandle = {};
+    AttachParent.Reset();
     MarkWorldTransformDirty();
 }
 
 USceneComponent* USceneComponent::GetAttachParent() const
 {
-    return Cast<USceneComponent>(ResolveObject(AttachParentHandle));
+    return AttachParent.Get();
 }
 
 std::vector<USceneComponent*> USceneComponent::GetAttachChildren() const
 {
     std::vector<USceneComponent*> Result;
     Result.reserve(AttachChildren.size());
-    for (const FObjectHandle Handle : AttachChildren)
+    for (const TWeakObjectPtr<USceneComponent>& ChildRef : AttachChildren)
     {
-        if (USceneComponent* Child = Cast<USceneComponent>(ResolveObject(Handle)))
+        if (USceneComponent* Child = ChildRef.Get())
         {
             Result.push_back(Child);
         }
@@ -100,7 +99,7 @@ void USceneComponent::BeginDestroy()
     const std::vector<USceneComponent*> Children = GetAttachChildren();
     for (USceneComponent* Child : Children)
     {
-        Child->AttachParentHandle = {};
+        Child->AttachParent.Reset();
         Child->MarkWorldTransformDirty();
     }
     AttachChildren.clear();

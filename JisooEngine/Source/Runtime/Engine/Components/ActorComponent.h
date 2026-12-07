@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Runtime/CoreUObject/Object.h"
+#include "Runtime/CoreUObject/WeakObjectPtr.h"
 
 #include "Runtime/Engine/Components/ActorComponent.generated.h"
 
@@ -50,7 +51,7 @@ private:
     void DispatchTick(float DeltaSeconds);
     void DispatchEndPlay();
 
-    FObjectHandle OwnerHandle;
+    TWeakObjectPtr<AActor> OwnerRef;
     UWorld* RegisteredWorld = nullptr;
     bool bRegistered = false;
     bool bHasBegunPlay = false;

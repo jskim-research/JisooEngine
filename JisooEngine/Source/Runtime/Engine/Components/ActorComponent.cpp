@@ -15,7 +15,7 @@ UActorComponent::~UActorComponent() = default;
 
 AActor* UActorComponent::GetOwner() const
 {
-    return Cast<AActor>(ResolveObject(OwnerHandle));
+    return OwnerRef.Get();
 }
 
 UWorld* UActorComponent::GetWorld() const
@@ -89,7 +89,7 @@ void UActorComponent::RegisterComponent(AActor* InOwner)
         return;
     }
 
-    OwnerHandle = InOwner->GetHandle();
+    OwnerRef = InOwner;
     RegisteredWorld = World;
     bRegistered = true;
     OnRegister();
@@ -107,7 +107,7 @@ void UActorComponent::UnregisterComponent()
     OnUnregister();
     bRegistered = false;
     RegisteredWorld = nullptr;
-    OwnerHandle = {};
+    OwnerRef.Reset();
 }
 
 void UActorComponent::DispatchBeginPlay()

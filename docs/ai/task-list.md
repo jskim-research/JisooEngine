@@ -30,15 +30,15 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 
 | 상태 | 개수 |
 |---|---|
-| 미진행 | 36 |
+| 미진행 | 35 |
 | 진행중 | 0 |
-| 완료 | 0 |
+| 완료 | 1 |
 
 | ID | 영역 | Task | 선행 | 크기 | 구분 | 상태 |
 |---|---|---|---|---|---|---|
 | T01 | A 기반 | Math 규칙 확정(Quaternion·역행렬·Euler) | - | M | 결정 | 미진행 |
 | T02 | A 기반 | Frame Pacing과 Delta clamp | - | S~M | - | 미진행 |
-| T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 미진행 |
+| T03 | A 기반 | 타입 안전 약한 UObject 참조 `TWeakObjectPtr` | - | M | 승인 | 완료 |
 | T04 | A 기반 | World 파괴 중 정책 정리 | - | S~M | - | 미진행 |
 | T05 | A 기반 | Frustum Culling·앞면 winding | T01, T06 | M | - | 미진행 |
 | T06 | B 렌더링 | Depth Target·깊이 렌더링 | - | M | - | 미진행 |
@@ -112,7 +112,7 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 재검토 목록: "`sleep_for(1ms)`…", "최대 DeltaSeconds clamp…". Fixed Tick 분리는 T20에서 다룬다.
 
 ### T03 타입 안전 약한 UObject 참조 `TWeakObjectPtr` — **승인 필요** (1안으로 사용자 승인)
-- 상태: 미진행
+- 상태: 완료
 - 목표: 컨테이너와 객체 관계에 직접 저장한 `FObjectHandle`을 `TWeakObjectPtr<T>`로 교체해 타입 안전한 접근을 얻는다. 파괴나 슬롯 재사용 뒤에는 `nullptr`로 해석되어야 한다. `std::shared_ptr`은 쓰지 않는다. 강한 참조 `TObjectPtr`과 Owner·부착 관계의 강/약 결정은 GC 도입 Task(T25)로 미룬다. 이번에는 소유 관계도 `TWeakObjectPtr`로 통일한다.
 - 선행: 없음
 - 변경 범위: `Runtime/CoreUObject`(`TWeakObjectPtr`), `Runtime/Engine`의 World·Actor·Component 컨테이너와 호출부, 테스트

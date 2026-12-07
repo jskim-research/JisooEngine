@@ -77,10 +77,10 @@ void FEngine::Tick(float DeltaSeconds)
     InputSystem.AdvanceFrame();
     RouteCurrentInput(DeltaSeconds);
 
-    const std::vector<FObjectHandle> WorldSnapshot = Worlds;
-    for (const FObjectHandle Handle : WorldSnapshot)
+    const std::vector<TWeakObjectPtr<UWorld>> WorldSnapshot = Worlds;
+    for (const TWeakObjectPtr<UWorld>& WorldRef : WorldSnapshot)
     {
-        if (UWorld* World = Cast<UWorld>(ResolveObject(Handle)))
+        if (UWorld* World = WorldRef.Get())
         {
             World->Tick(DeltaSeconds);
         }
@@ -123,7 +123,7 @@ UWorld* FEngine::CreateWorld(std::string Name)
         return nullptr;
     }
 
-    Worlds.push_back(World->GetHandle());
+    Worlds.push_back(TWeakObjectPtr<UWorld>(World));
     if (bInitialized)
     {
         World->BeginPlay();
@@ -138,8 +138,7 @@ bool FEngine::DestroyWorld(UWorld* World)
         return false;
     }
 
-    const FObjectHandle WorldHandle = World->GetHandle();
-    const auto WorldIterator = std::ranges::find(Worlds, WorldHandle);
+    const auto WorldIterator = std::ranges::find(Worlds, TWeakObjectPtr<UWorld>(World));
     if (WorldIterator == Worlds.end())
     {
         return false;
@@ -155,9 +154,9 @@ std::vector<UWorld*> FEngine::GetWorlds() const
 {
     std::vector<UWorld*> Result;
     Result.reserve(Worlds.size());
-    for (const FObjectHandle Handle : Worlds)
+    for (const TWeakObjectPtr<UWorld>& WorldRef : Worlds)
     {
-        if (UWorld* World = Cast<UWorld>(ResolveObject(Handle)))
+        if (UWorld* World = WorldRef.Get())
         {
             Result.push_back(World);
         }

@@ -89,8 +89,9 @@ public:
     bool BeginFrame();
 
     /**
-     * 프레임 로컬 ViewFamily를 현재 CommandList에 기록한다.
-     * BeginFrame과 EndFrame 사이에서만 호출하며 Family와 Scene은 반환할 때까지 유효해야 한다.
+     * 프레임 로컬 ViewFamily를 현재 CommandList에 기록한다. View마다 Scene의 Visible Batch와 Family의
+     * DynamicMeshBatches를 함께 Pass로 분류한다. BeginFrame과 EndFrame 사이에서만 호출하며
+     * Family, Scene과 Batch 정점은 반환할 때까지 유효해야 한다(정점은 반환 전에 Upload 영역으로 복사된다).
      */
     void RenderViewFamily(const FSceneViewFamily& ViewFamily);
 

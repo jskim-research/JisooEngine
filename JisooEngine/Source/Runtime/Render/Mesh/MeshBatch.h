@@ -11,9 +11,13 @@ enum class EMeshBlendMode
     Opaque
 };
 
+/** Vertices를 해석하는 방식이다. 같은 Pass PSO가 두 Topology를 함께 그리지 않으므로 Pass 분류 기준이 된다. */
 enum class EMeshPrimitiveTopology
 {
-    TriangleList
+    /** 정점 세 개가 삼각형 하나다. Opaque Pass가 그린다. */
+    TriangleList,
+    /** 정점 두 개가 선분 하나다. Line Pass가 Opaque 뒤에 Depth Test로 그린다. */
+    LineList
 };
 
 struct FMeshVertex

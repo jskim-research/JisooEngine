@@ -296,6 +296,10 @@ void FRenderer::RenderViewFamily(const FSceneViewFamily& ViewFamily)
 
         FMeshBatchCollector Collector;
         GatherVisibleMeshBatches(*ViewFamily.Scene, View.CreateFrustum(), Collector);
+        for (const FMeshBatch& DynamicMeshBatch : ViewFamily.DynamicMeshBatches)
+        {
+            Collector.AddMesh(DynamicMeshBatch);
+        }
 
         MeshPassPipeline.Execute(
             Collector,

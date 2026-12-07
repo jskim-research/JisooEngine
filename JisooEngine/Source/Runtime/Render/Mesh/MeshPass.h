@@ -15,6 +15,7 @@ class FFrameResource;
 enum class EMeshPass : std::uint8_t
 {
     Opaque,
+    Line,
     Count
 };
 

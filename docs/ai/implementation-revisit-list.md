@@ -104,3 +104,18 @@
   - Stencil이 필요해지면 형식을 `D24_UNORM_S8_UINT` 또는 `D32_FLOAT_S8X24_UINT`로 다시 정한다. Reversed-Z 도입 여부는 Projection 정밀도 문제가 실제로 보일 때 결정한다.
 - [ ] Target 해제와 Resize가 `WaitForGpu`로 Queue 전체 완료를 기다린 뒤 Color·Depth를 교체한다(T06).
   - Viewport 생성·Resize가 잦아져 CPU 정지가 측정되면 Fence 값과 함께 자원을 보관하는 지연 해제 Queue로 바꾼다.
+
+## Editor Grid와 Line Pass (E08)
+
+근거: [Editor Grid와 Line Pass 결정](decisions/Editor%20Grid와%20Line%20Pass%20결정.md)
+
+- [ ] Line은 MSAA·`AntialiasedLineEnable` 없이 1 pixel aliased line으로 그린다. 비스듬한 선은 계단처럼 보이고 먼 Grid에는 Moire가 생긴다.
+  - 화면 품질이 문제가 되면 거리 기반 페이드(Alpha Blend 필요, 색 공간 항목과 함께), 화면 공간 두께 선(Geometry 확장) 또는 MSAA Target을 검토한다.
+- [ ] Line PSO는 Depth Write를 끄고 `LESS_EQUAL`만 쓴다. 표면과 같은 깊이의 선은 보간 차이로 깜빡일 수 있고, 선끼리의 앞뒤는 그리기 순서를 따른다.
+  - Debug Draw(T22)가 표면 위 선을 많이 그리게 되면 Depth Bias나 View 쪽으로 살짝 당긴 깊이를 검토한다.
+- [ ] Grid는 카메라 XY를 10m 단위로 반올림한 중심에서 ±50m 고정 범위이며 카메라 높이에 따라 칸 크기를 바꾸지 않는다.
+  - 높은 곳에서 Grid가 작게 끝나 보이거나 멀리 촘촘해지면 높이별 칸 크기 단계(Unreal식)나 무한 Grid 셰이더를 검토한다.
+- [ ] `FSceneViewFamily::DynamicMeshBatches`는 Frustum Culling 없이 매 View에 모두 들어가고, Grid 정점은 매 프레임 다시 만들어 Upload한다(약 400개).
+  - Debug Draw처럼 Batch가 많아지면 Batch Bounds로 Culling하거나 Grid 정점을 중심이 바뀔 때만 다시 만들어 영구 Buffer에 둔다.
+- [ ] Grid 켜기 상태는 Viewport Client에만 있고 Panel을 닫았다 열면 기본값으로 돌아간다. 메뉴는 활성 Viewport만 바꾼다.
+  - Viewport 설정 저장(Camera·ViewMode와 함께)과 E20 툴바 이동 때 다시 정한다.

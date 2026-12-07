@@ -11,11 +11,13 @@
 #include <d3d12sdklayers.h>
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -90,6 +92,49 @@ private:
     FMeshMaterialData Material;
 };
 
+/**
+ * 64x64 Target의 32번째 pixel 행 중심(NDC Y = -1/64)을 가로지르는 수평 선분 정점이다.
+ * 선이 pixel 중심을 지나므로 aliased line 규칙에서 그 행의 pixel이 확실히 칠해진다.
+ */
+std::array<FMeshVertex, 2> MakeRow32LineVertices(float NdcDepth)
+{
+    constexpr float Row32CenterNdcY = -1.0f / 64.0f;
+    return {
+        FMeshVertex{{-0.99f, Row32CenterNdcY, NdcDepth}},
+        FMeshVertex{{0.99f, Row32CenterNdcY, NdcDepth}}};
+}
+
+FMeshBatch MakeLineBatch(std::span<const FMeshVertex> Vertices, const FLinearColor& Color)
+{
+    FMeshBatch MeshBatch;
+    MeshBatch.Vertices = Vertices;
+    MeshBatch.Material.BlendMode = EMeshBlendMode::Opaque;
+    MeshBatch.Material.BaseColor = Color;
+    MeshBatch.PrimitiveTopology = EMeshPrimitiveTopology::LineList;
+    return MeshBatch;
+}
+
+/** Scene 경로로 LineList Batch를 제출하는 Proxy다. Family 경로와 같은 Line Pass로 분류되는지 확인한다. */
+class FRow32LineTestProxy final : public FPrimitiveSceneProxy
+{
+public:
+    FRow32LineTestProxy(float NdcDepth, const FLinearColor& InColor)
+        : FPrimitiveSceneProxy(FPrimitiveSceneDescription{})
+        , Vertices(MakeRow32LineVertices(NdcDepth))
+        , Color(InColor)
+    {
+    }
+
+    void GatherMeshBatches(FMeshBatchCollector& Collector) const override
+    {
+        Collector.AddMesh(MakeLineBatch(Vertices, Color));
+    }
+
+private:
+    std::array<FMeshVertex, 2> Vertices;
+    FLinearColor Color;
+};
+
 struct FPixelRgba8
 {
     std::uint8_t R = 0;
@@ -141,13 +186,18 @@ void ExpectNoDebugLayerWarnings(FTestContext& Test, ID3D12InfoQueue* InfoQueue)
     Test.Expect(ProblemCount == 0, "Renderer 경로에서 D3D12 Debug Layer 오류·경고가 없어야 한다.");
 }
 
-/** Renderer Queue의 제출 순서를 이용해 sampling 상태인 Texture Target의 한 pixel을 읽는다. */
-bool ReadTexturePixel(
+/**
+ * Renderer Queue의 제출 순서를 이용해 ResidentState에 있는 Texture의 한 texel을 읽는다.
+ * 복사 동안만 COPY_SOURCE로 바꾸고 원래 상태로 되돌린다.
+ */
+bool ReadTexel(
     FRenderer& Renderer,
     ID3D12Resource* Texture,
+    D3D12_RESOURCE_STATES ResidentState,
     std::uint32_t X,
     std::uint32_t Y,
-    FPixelRgba8& OutPixel)
+    void* OutTexel,
+    std::size_t TexelSize)
 {
     ID3D12Device* Device = Renderer.GetD3D12Device();
     ID3D12CommandQueue* Queue = Renderer.GetD3D12CommandQueue();
@@ -199,7 +249,7 @@ bool ReadTexturePixel(
     Barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     Barrier.Transition.pResource = Texture;
     Barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    Barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+    Barrier.Transition.StateBefore = ResidentState;
     Barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
     CommandList->ResourceBarrier(1, &Barrier);
 
@@ -244,11 +294,47 @@ bool ReadTexturePixel(
         return false;
     }
     const auto* Bytes = static_cast<const std::uint8_t*>(MappedData) + Footprint.Offset +
-        static_cast<std::size_t>(Y) * Footprint.Footprint.RowPitch + static_cast<std::size_t>(X) * 4;
-    std::memcpy(&OutPixel, Bytes, sizeof(OutPixel));
+        static_cast<std::size_t>(Y) * Footprint.Footprint.RowPitch + static_cast<std::size_t>(X) * TexelSize;
+    std::memcpy(OutTexel, Bytes, TexelSize);
     const D3D12_RANGE WrittenRange{0, 0};
     ReadbackBuffer->Unmap(0, &WrittenRange);
     return true;
+}
+
+/** sampling 상태인 R8G8B8A8 Color Target의 한 pixel을 읽는다. */
+bool ReadTexturePixel(
+    FRenderer& Renderer,
+    ID3D12Resource* Texture,
+    std::uint32_t X,
+    std::uint32_t Y,
+    FPixelRgba8& OutPixel)
+{
+    return ReadTexel(
+        Renderer,
+        Texture,
+        D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,
+        X,
+        Y,
+        &OutPixel,
+        sizeof(OutPixel));
+}
+
+/** 항상 DEPTH_WRITE 상태인 D32_FLOAT Depth Target의 한 texel을 읽는다. */
+bool ReadDepthTexel(
+    FRenderer& Renderer,
+    ID3D12Resource* Depth,
+    std::uint32_t X,
+    std::uint32_t Y,
+    float& OutDepth)
+{
+    return ReadTexel(
+        Renderer,
+        Depth,
+        D3D12_RESOURCE_STATE_DEPTH_WRITE,
+        X,
+        Y,
+        &OutDepth,
+        sizeof(OutDepth));
 }
 
 FSceneViewFamily MakeIdentityViewFamily(
@@ -698,6 +784,129 @@ void RegisterRendererTests(FTestRunner& Runner)
 
             Test.Expect(Renderer.ReleaseRenderTarget(ManyBatchTarget), "첫 Texture Target을 해제해야 한다.");
             Test.Expect(Renderer.ReleaseRenderTarget(LargeBatchTarget), "두 번째 Texture Target을 해제해야 한다.");
+            ExpectNoDebugLayerWarnings(Test, InfoQueue.Get());
+        });
+
+    Runner.Add(
+        "Renderer.LinePassIsOccludedByOpaqueDepth",
+        [](FTestContext& Test)
+        {
+            constexpr std::uint32_t Size = 64;
+            FHiddenTestWindow Window;
+            FRenderer Renderer;
+            if (Window.GetHandle() == nullptr || !Renderer.Initialize(Window.GetHandle(), Size, Size))
+            {
+                Test.Expect(false, "Line Pass 가림 검증을 위해 Renderer를 초기화해야 한다.");
+                return;
+            }
+            const ComPtr<ID3D12InfoQueue> InfoQueue = GetDebugInfoQueue(Renderer.GetD3D12Device());
+            if (InfoQueue != nullptr)
+            {
+                InfoQueue->ClearStoredMessages();
+            }
+
+            const FLinearColor TriangleColor{1.0f, 0.0f, 0.0f, 1.0f};
+            const FLinearColor BehindLineColor{0.0f, 1.0f, 0.0f, 1.0f};
+            const FLinearColor FrontLineColor{0.0f, 0.0f, 1.0f, 1.0f};
+
+            // 뒤쪽 선은 Scene Proxy로, 앞쪽 선은 Family의 DynamicMeshBatches로 제출해 두 경로를 모두 지난다.
+            FScene BehindScene;
+            (void)BehindScene.AddPrimitive(std::make_unique<FSolidTriangleTestProxy>(0.5f, TriangleColor));
+            (void)BehindScene.AddPrimitive(std::make_unique<FRow32LineTestProxy>(0.75f, BehindLineColor));
+            FScene TriangleScene;
+            (void)TriangleScene.AddPrimitive(std::make_unique<FSolidTriangleTestProxy>(0.5f, TriangleColor));
+            const std::array<FMeshVertex, 2> FrontLine = MakeRow32LineVertices(0.25f);
+
+            const FRenderTargetHandle BehindTarget = Renderer.CreateTextureRenderTarget(Size, Size);
+            const FRenderTargetHandle FrontTarget = Renderer.CreateTextureRenderTarget(Size, Size);
+            if (!BehindTarget.IsSet() || !FrontTarget.IsSet())
+            {
+                Test.Expect(false, "Line Pass 결과를 읽어 올 Texture Target을 생성해야 한다.");
+                return;
+            }
+
+            FSceneViewFamily FrontFamily = MakeIdentityViewFamily(TriangleScene, FrontTarget, Size, Size);
+            FrontFamily.DynamicMeshBatches.push_back(MakeLineBatch(FrontLine, FrontLineColor));
+
+            Test.Expect(Renderer.BeginFrame(), "Line Pass Frame을 시작해야 한다.");
+            Renderer.RenderViewFamily(MakeIdentityViewFamily(BehindScene, BehindTarget, Size, Size));
+            Renderer.RenderViewFamily(FrontFamily);
+            Test.Expect(Renderer.EndFrame(), "Line Pass Frame을 제출해야 한다.");
+
+            // (32, 32)는 삼각형 안, (4, 32)는 같은 행이지만 삼각형 밖, (4, 20)은 선 밖이다.
+            FPixelRgba8 Pixel;
+            ID3D12Resource* BehindColor = Renderer.GetRenderTargetColorResource(BehindTarget);
+            ID3D12Resource* FrontColor = Renderer.GetRenderTargetColorResource(FrontTarget);
+            Test.Expect(
+                ReadTexturePixel(Renderer, BehindColor, Size / 2, 32, Pixel) && Pixel.R > 200 && Pixel.G < 50,
+                "삼각형보다 먼 선은 Opaque Depth에 가려져야 한다.");
+            Test.Expect(
+                ReadTexturePixel(Renderer, BehindColor, 4, 32, Pixel) && Pixel.G > 200 && Pixel.R < 50,
+                "가리는 물체가 없는 곳에서는 Scene Proxy가 제출한 선이 그려져야 한다.");
+            Test.Expect(
+                ReadTexturePixel(Renderer, BehindColor, 4, 20, Pixel) && Pixel.G < 50,
+                "선이 지나지 않는 pixel은 칠하지 않아야 한다.");
+            Test.Expect(
+                ReadTexturePixel(Renderer, FrontColor, Size / 2, 32, Pixel) && Pixel.B > 200 && Pixel.R < 50,
+                "삼각형보다 가까운 Family 선은 삼각형 위에 그려져야 한다.");
+            Test.Expect(
+                ReadTexturePixel(Renderer, FrontColor, 4, 32, Pixel) && Pixel.B > 200,
+                "Family 선은 삼각형 밖에서도 그려져야 한다.");
+
+            Test.Expect(Renderer.ReleaseRenderTarget(BehindTarget), "첫 Texture Target을 해제해야 한다.");
+            Test.Expect(Renderer.ReleaseRenderTarget(FrontTarget), "두 번째 Texture Target을 해제해야 한다.");
+            ExpectNoDebugLayerWarnings(Test, InfoQueue.Get());
+        });
+
+    Runner.Add(
+        "Renderer.LinePassDoesNotWriteDepth",
+        [](FTestContext& Test)
+        {
+            constexpr std::uint32_t Size = 64;
+            FHiddenTestWindow Window;
+            FRenderer Renderer;
+            if (Window.GetHandle() == nullptr || !Renderer.Initialize(Window.GetHandle(), Size, Size))
+            {
+                Test.Expect(false, "Line Pass Depth 검증을 위해 Renderer를 초기화해야 한다.");
+                return;
+            }
+            const ComPtr<ID3D12InfoQueue> InfoQueue = GetDebugInfoQueue(Renderer.GetD3D12Device());
+            if (InfoQueue != nullptr)
+            {
+                InfoQueue->ClearStoredMessages();
+            }
+
+            FScene Scene;
+            (void)Scene.AddPrimitive(std::make_unique<FSolidTriangleTestProxy>(0.5f, FLinearColor{1.0f, 0.0f, 0.0f, 1.0f}));
+            const std::array<FMeshVertex, 2> FrontLine = MakeRow32LineVertices(0.25f);
+
+            const FRenderTargetHandle Target = Renderer.CreateTextureRenderTarget(Size, Size);
+            if (!Target.IsSet())
+            {
+                Test.Expect(false, "Depth를 읽어 올 Texture Target을 생성해야 한다.");
+                return;
+            }
+
+            FSceneViewFamily Family = MakeIdentityViewFamily(Scene, Target, Size, Size);
+            Family.DynamicMeshBatches.push_back(MakeLineBatch(FrontLine, FLinearColor{0.0f, 0.0f, 1.0f, 1.0f}));
+            Test.Expect(Renderer.BeginFrame(), "Line Depth Frame을 시작해야 한다.");
+            Renderer.RenderViewFamily(Family);
+            Test.Expect(Renderer.EndFrame(), "Line Depth Frame을 제출해야 한다.");
+
+            ID3D12Resource* Depth = Renderer.GetRenderTargetDepthResource(Target);
+            FPixelRgba8 Pixel;
+            float DepthValue = 0.0f;
+            Test.Expect(
+                ReadTexturePixel(Renderer, Renderer.GetRenderTargetColorResource(Target), Size / 2, 32, Pixel) && Pixel.B > 200,
+                "Depth 검사 전에 선이 실제로 그려졌어야 한다.");
+            Test.Expect(
+                ReadDepthTexel(Renderer, Depth, Size / 2, 32, DepthValue) && std::abs(DepthValue - 0.5f) < 0.001f,
+                "선이 지나간 삼각형 pixel의 Depth는 선(0.25)이 아니라 삼각형(0.5) 값이어야 한다.");
+            Test.Expect(
+                ReadDepthTexel(Renderer, Depth, 4, 32, DepthValue) && DepthValue == 1.0f,
+                "선만 지나간 pixel의 Depth는 Clear 값 1.0으로 남아야 한다.");
+
+            Test.Expect(Renderer.ReleaseRenderTarget(Target), "Texture Target을 해제해야 한다.");
             ExpectNoDebugLayerWarnings(Test, InfoQueue.Get());
         });
 }

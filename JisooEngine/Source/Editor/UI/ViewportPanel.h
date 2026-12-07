@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 
+class FEditorViewportClient;
 class FEditorViewportLayout;
 class FRenderer;
 class FScene;
@@ -38,6 +39,8 @@ public:
     void SetOpen(bool bInOpen);
     [[nodiscard]] bool IsOpen() const noexcept;
     [[nodiscard]] FViewport* GetActiveViewport() const noexcept;
+    /** Layout이 없으면(Panel이 닫혔거나 아직 그려지지 않음) nullptr이다. */
+    [[nodiscard]] FEditorViewportClient* GetActiveViewportClient() const noexcept;
     bool SetActiveViewport(FViewport* Viewport) noexcept;
     [[nodiscard]] const std::vector<FViewport*>& GetVisibleViewports() const noexcept;
 

@@ -88,3 +88,24 @@ float FEditorViewportClient::GetMovementSpeed() const noexcept
 {
     return MovementSpeedCentimetersPerSecond;
 }
+
+void FEditorViewportClient::SetGridVisible(bool bInGridVisible) noexcept
+{
+    bGridVisible = bInGridVisible;
+}
+
+bool FEditorViewportClient::IsGridVisible() const noexcept
+{
+    return bGridVisible;
+}
+
+void FEditorViewportClient::AddDynamicMeshBatches(FSceneViewFamily& ViewFamily)
+{
+    if (!bGridVisible)
+    {
+        return;
+    }
+
+    BuildEditorGridLines(GridSettings, GetCameraPosition(), GridLines);
+    AppendEditorGridMeshBatches(GridLines, GetDefaultEditorGridColors(), ViewFamily.DynamicMeshBatches);
+}

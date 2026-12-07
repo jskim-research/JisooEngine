@@ -87,7 +87,8 @@ PrimitiveComponent와 FScene 사이의 Proxy 동기화 및 Scene Handle 수명�
 | `RenderScene.InvalidHandleCannotUpdateOrRemove` | 만료된 Handle을 통한 갱신과 중복 제거가 Scene 상태를 변경하지 않도록 보장하기 위해 |
 | `RenderScene.ActorDestroyRemovesProxy` | Actor 직접 파괴 경로에서도 Component Proxy가 Scene에 남지 않도록 보장하기 위해 |
 | `RenderScene.WorldDestroyRemovesProxy` | World 연쇄 파괴가 Scene 소멸 전에 등록된 Proxy를 해제하는지 확인하기 위해 |
-| `RenderScene.MeshPassPipelineRegistersOpaquePass` | MeshPassPipeline이 현재 Opaque Pass를 실행 목록에 보유하는지 확인하기 위해 |
+| `RenderScene.MeshPassPipelineRegistersOpaqueThenLinePass` | Line Pass가 Opaque가 쓴 Depth로 가림을 판정하므로 실행 목록에서 반드시 Opaque 다음에 있는지 확인하기 위해 |
+| `RenderScene.PassMaskSeparatesTrianglesAndLines` | Opaque Material이어도 TriangleList는 Opaque Pass에만, LineList는 Line Pass에만 들어가 Topology가 다른 PSO로 그려지지 않는지 확인하기 위해(E08) |
 | `RenderScene.TriangleProxySubmitsOpaqueMeshBatch` | Triangle Proxy가 Opaque Pass에서 처리 가능한 Geometry와 Material 정보를 MeshBatch로 제출하는지 확인하기 위해 |
 | `RenderScene.VisibilitySkipsBatchWithoutRemovingProxy` | 보이지 않는 Primitive가 Scene에서 제거되지 않은 채 해당 프레임의 MeshBatch 수집에서만 제외되는지 확인하기 위해 |
 | `RenderScene.FrustumClassifiesBoxes` | Frustum의 여섯 평면(Left·Right·Bottom·Top·Near·Far)이 각각 바깥 상자를 걸러내고, 경계를 걸친 상자·평면을 가로지르는 상자·절두체를 감싼 상자는 통과시키는지 확인하기 위해 |
@@ -144,10 +145,13 @@ Renderer의 GPU Target 수명과 프레임 마지막 Overlay 계약을 실제 D3
 | `Renderer.TargetResizeRecreatesDepthWithHandle` | Texture Target Resize가 Handle을 유지한 채 Depth를 새 크기로 교체하고(같은 크기는 유지, 0 크기는 거부), SwapChain Resize가 Main Depth도 함께 교체해 Color·Depth 크기가 어긋나지 않는지 확인하기 위해 |
 | `Renderer.DepthTestOccludesRegardlessOfDrawOrder` | 서로 다른 깊이의 두 삼각형을 반대 순서로 그린 두 Target을 Readback해 가까운 쪽이 항상 보이고, 다음 Frame에 Depth가 다시 Clear되는지 확인하기 위해. Depth Test가 꺼지면 실패함을 확인했다 |
 | `Renderer.OpaquePassCullsBackFaces` | Opaque PSO가 화면 기준 시계 방향 삼각형은 그리고 반시계 방향(뒷면)은 Back Cull로 그리지 않는지 Readback으로 확인하기 위해 |
-
+| `Renderer.LinePassIsOccludedByOpaqueDepth` | 삼각형보다 먼 선(Scene Proxy 경로)은 가려지고 가까운 선(Family `DynamicMeshBatches` 경로)은 삼각형 위에 보이며, 가리는 물체가 없는 곳과 선 밖 pixel이 올바른지 Readback으로 확인하기 위해. Grid가 물체에 올바르게 가려진다는 E08 조건의 자동 검증이다. Line PSO Depth Func를 `ALWAYS`로 바꾸면 실패함을 확인했다 |
+| `Renderer.LinePassDoesNotWriteDepth` | 선이 지나간 pixel의 Depth를 Readback해 삼각형 위는 삼각형 깊이, 빈 곳은 Clear 값 1.0으로 남아 선이 이후 Pass를 가리지 않는지 확인하기 위해. Depth Write를 켜면 실패함을 확인했다 |
 | `Renderer.DynamicUploadSpansPagesAndDedicatedPage` | 정점 합계가 기본 Upload page(64KB)를 넘는 장면과 단일 Batch가 기본 page보다 큰 장면을 Frame Slot 수보다 많이 렌더한 뒤 Readback해, 다음 page로 넘어간 Batch와 전용 page 끝에 둔 삼각형이 모두 그려지는지 확인하기 위해. page 초과를 할당 실패로 바꾸면 이 테스트가 실패함을 확인했다 |
 
-Depth 관련 세 테스트와 Upload page 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12InfoQueue`의 오류·경고가 하나라도 있으면 실패한다. Release처럼 Debug Layer가 없으면 이 검사만 건너뛴다. Fence 대기 없이 자원을 해제하는 회귀는 GPU가 아직 실행 중일 때만 Debug Layer가 잡으므로, 작은 테스트 작업에서는 항상 재현되지 않는다.
+선은 64x64 Target의 32번째 pixel 행 중심을 지나게 두어 aliased line 규칙에서 칠해질 pixel이 확정되게 했다. Depth Readback은 테스트 Command List에서 Depth를 `DEPTH_WRITE → COPY_SOURCE → DEPTH_WRITE`로 잠시 전환해 복사한다.
+
+Depth 관련 세 테스트, Line Pass 두 테스트와 Upload page 테스트는 Debug Layer가 켜진 구성(Debug)에서 `ID3D12InfoQueue`의 오류·경고가 하나라도 있으면 실패한다. Release처럼 Debug Layer가 없으면 이 검사만 건너뛴다. Fence 대기 없이 자원을 해제하는 회귀는 GPU가 아직 실행 중일 때만 Debug Layer가 잡으므로, 작은 테스트 작업에서는 항상 재현되지 않는다.
 
 ## UploadPageAllocator
 
@@ -229,6 +233,29 @@ Editor 공용 선택(`Editor/Engine/EditorSelection`)을 ImGui 없이 검증한�
 2. `Spawn Triangle`로 만든 Actor가 바로 선택된다.
 3. `Destroy Selected`로 지우면 선택이 비고 버튼이 비활성화된다.
 4. World Outliner를 닫고 Window 메뉴로 다시 열면 선택은 유지되고 검색어는 비워진다.
+
+## EditorViewportGrid
+
+Editor Grid·축 선분 생성(`Editor/Viewport/EditorViewportGrid`)과 Viewport Client가 Family에 싣는 계약을 Device 없이 검증한다. 실제 화면에서 가려짐과 월드 고정은 `Renderer.LinePass*` 테스트와 아래 수동 확인이 맡는다.
+
+| 검증 항목 | 이유 |
+|---|---|
+| `EditorViewportGrid.BuildsAxisAlignedLinesAtCellMultiples` | 기본 설정에서 주·보조 선 개수, Z=0·축 평행·칸 정수배 위치, ±50m 범위와 주 선 간격을 고정해 생성식 오류를 잡기 위해 |
+| `EditorViewportGrid.AxesPassThroughOriginWithoutOverlappingGridLines` | X·Y·Z축이 원점을 지나는 선분 하나씩이고 같은 자리의 Grid 선이 없어 같은 깊이의 선이 겹치지 않는지 확인하기 위해 |
+| `EditorViewportGrid.StaysWorldFixedAndRecentersByMajorStep` | 주 선 간격 안의 카메라 이동에서는 선이 그대로이고(월드 고정), 간격을 넘으면 중심만 주 선 단위로 옮겨지며, 원점이 범위 밖이면 축을 자르거나 생략하고, 유한하지 않은 카메라 좌표를 원점으로 대체하는지 확인하기 위해 |
+| `EditorViewportGrid.InvalidSettingsClearLines` | 0 칸 크기·간격·범위가 실패로 보고되고 이전 프레임의 선을 남기지 않는지 확인하기 위해 |
+| `EditorViewportGrid.BatchesAreOpaqueLineListsWithAuthoredColors` | 색 그룹마다 정점을 복사하지 않는 Opaque LineList Batch가 만들어지고, 색이 sRGB 값을 `FromSRGB`로 변환한 Linear이며 X·Y·Z가 빨강·초록·파랑 계열인지 확인하기 위해 |
+| `EditorViewportGrid.OnlyVisibleEditorClientAddsGridBatches` | Grid가 켜진 Editor Client만 LineList Batch를 Family에 싣고, 끄거나 Game Client이면 싣지 않는지 확인하기 위해 |
+
+### 수동 확인: E08 Grid와 축 (자동화하지 않음)
+
+`JisooGame\RunEditor.bat`로 실행한다. 시작 카메라는 원점에서 +X를 수평으로 보므로 Z=0 Grid가 한 줄로 보인다.
+
+1. `E`로 카메라를 올리고 우클릭 드래그로 아래를 내려다본다. 회색 Grid(10칸마다 밝은 선)와 빨강 X축, 초록 Y축, 파랑 Z축(원점 세로선)이 보여야 한다.
+2. WASD로 움직여도 선이 미끄러지지 않고 월드에 고정되어야 한다. 약 50m 가까이 이동하면 가장자리가 10m 단위로 따라온다.
+3. 기본 주황 삼각형(X=300, Z -50..50)을 위쪽 비스듬한 각도에서 보면, 삼각형 뒤에 있는 Grid 선은 삼각형에 가려지고 앞의 선은 삼각형 위에 보여야 한다.
+4. 주 메뉴 `View > Grid`를 끄면 Grid와 축이 모두 사라지고, 다시 켜면 나타나야 한다.
+5. 멀리 비스듬히 볼 때 선이 계단 모양이고 먼 곳에 Moire가 생기는 것은 알려진 임시 한계다(재검토 목록).
 
 ## Input
 

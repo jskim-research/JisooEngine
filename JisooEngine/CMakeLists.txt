@@ -257,6 +257,7 @@ if(BUILD_TESTING)
     add_test(NAME Jisoo.WorldOutlinerActions COMMAND JisooEngineTests --suite WorldOutlinerActions)
     add_test(NAME Jisoo.UploadPageAllocator COMMAND JisooEngineTests --suite UploadPageAllocator)
     add_test(NAME Jisoo.EditorSelection COMMAND JisooEngineTests --suite EditorSelection)
+    add_test(NAME Jisoo.EditorViewportGrid COMMAND JisooEngineTests --suite EditorViewportGrid)
     add_test(
         NAME JisooHeaderGenerator
         COMMAND "${Python3_EXECUTABLE}" "${JISOO_HEADER_GENERATOR}" --self-test

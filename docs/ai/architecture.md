@@ -177,7 +177,9 @@ SceneProxy는 원본 Component 접근을 한 단계 감싸는 전달 객체나 �
 
 각 `FMeshPass`는 영구 Root Signature·PSO의 초기화와 종료, relevance, Pass 시작 상태를 소유한다. `FMeshPass::Execute`는 관련 Batch만 Processor에 전달하고 Draw Command를 정렬한 뒤 Pass별 바인딩 캐시를 빈 상태로 시작해 기록한다. Pass는 RenderTarget·DepthStencil View, Viewport, Scissor와 Root Signature를 다시 설정하고 각 Draw Command는 PSO, Root Constants, Geometry와 Draw 인자를 다시 설정하므로 이전 Pass의 바인딩을 전제로 하지 않는다.
 
-Pass Processor는 PSO와 Binding을 선택해 Draw Command를 만들지만 D3D12 CommandList를 직접 기록하지 않는다. `FRenderer`는 Device·SwapChain·FrameResource·CommandList와 Queue 제출을 소유하고, 구체 Pass 타입이나 Pass별 조건 분기를 알지 않은 채 `FMeshPassPipeline`만 실행한다. 현재 Pipeline은 Opaque Pass 하나를 순서가 있는 목록으로 소유하며 Shader Library, PSO Cache, Render Graph와 RHI는 도입하지 않는다.
+Pass Processor는 PSO와 Binding을 선택해 Draw Command를 만들지만 D3D12 CommandList를 직접 기록하지 않는다. `FRenderer`는 Device·SwapChain·FrameResource·CommandList와 Queue 제출을 소유하고, 구체 Pass 타입이나 Pass별 조건 분기를 알지 않은 채 `FMeshPassPipeline`만 실행한다. 현재 Pipeline은 Opaque → Line 순서의 두 Pass를 소유하며 Shader Library, PSO Cache, Render Graph와 RHI는 도입하지 않는다.
+
+PSO는 Topology Type이 고정이므로 Pass relevance는 `EMeshPrimitiveTopology`로 나눈다. `FOpaqueMeshPass`는 Opaque `TriangleList`만, `FLineMeshPass`는 Opaque `LineList`만 받는다. Line PSO는 Opaque가 남긴 Depth로 가림을 판정(`LESS_EQUAL`)하지만 Depth를 쓰지 않아 다른 선과 이후 Pass를 가리지 않으며, 1 pixel aliased line이다. 두 Pass는 같은 `DefaultMesh.hlsl`을 쓰고 Root Signature·PSO 생성, 정점 Upload·Draw Command 생성과 Pass 상태 바인딩을 `MeshPassCommon`의 함수로 공유하되 Root Signature·PSO는 각 Pass가 소유한다. 근거는 [Editor Grid와 Line Pass 결정](decisions/Editor%20Grid와%20Line%20Pass%20결정.md)에 있다.
 
 선택 이유와 검토한 대안은 [Game Scene과 Render Scene 책임 분리 결정](decisions/Game%20Scene과%20Render%20Scene%20책임%20분리%20결정.md)에 기록한다.
 
@@ -234,6 +236,8 @@ FEditorEngine
 - `FViewport`는 Renderer가 발급한 `FRenderTargetHandle`과 pixel 크기, 비소유 Client 연결과 Draw 진입점을 보관한다. 실제 RenderTarget GPU 자원은 Renderer가 소유하며 Viewport는 직접 참조하지 않는다.
 - `FViewportClient`는 Scene 비소유 참조, Camera 위치·Pitch·Yaw와 ViewMode를 지속 상태로 보관하고 좌표계 규칙에 맞는 ViewMatrix를 포함한 `FSceneViewFamily`와 `FSceneView`를 프레임 값으로 만들어 Renderer에 즉시 제출한다. `FViewport::Draw`는 이 Client 호출을 전달할 뿐 렌더 정책을 소유하지 않는다.
 - `FSceneViewFamily`는 동일한 Scene, `FRenderTargetHandle`, 출력 크기와 ViewMode를 공유하는 렌더 요청이며 하나 이상의 `FSceneView`를 값으로 소유한다. `FSceneView`는 View·Projection, ViewRect와 CameraPosition의 프레임 스냅숏이다.
+- `FSceneViewFamily::DynamicMeshBatches`는 Scene에 등록하지 않은 프레임 로컬 Batch(Editor Grid·축, 이후 Debug Draw)다. Renderer는 View마다 Scene의 Visible Batch 뒤에 이 Batch를 Collector에 넣어 같은 Pass 분류를 거치게 하며 Frustum Culling은 하지 않는다. 정점은 요청자가 소유하고 `RenderViewFamily`가 반환할 때까지만 유효하면 된다.
+- `FViewportClient::Draw`는 View를 만든 뒤 제출 직전에 protected virtual `AddDynamicMeshBatches`를 호출한다. 기본 구현은 비어 있어 Game Viewport는 아무것도 싣지 않는다. `FEditorViewportClient`는 Viewport별 Grid 표시 상태(기본 켜짐)를 보관하고, 켜져 있으면 `EditorViewportGrid`가 카메라 위치로 만든 Z=0 Grid와 X·Y·Z 축 LineList Batch를 싣는다. Grid는 Actor·Component가 아니다.
 - `FEditorViewportLayout`은 최대 네 Slot의 수명과 배치·표시 정책 및 활성 Client 조회를 소유하고 Renderer를 참조하지 않는다. 현재는 Single 모드의 Slot 0만 생성하고 활성 대상으로 사용한다.
 - Editor와 Game의 구체 Engine은 World Tick 이후 Renderer 프레임을 열고, 표시할 Viewport의 Draw 진입점을 호출한 뒤 프레임을 닫는다. Client는 Family 제출만 하며 BeginFrame, EndFrame과 Present를 제어하지 않는다.
 - Renderer는 `Index + Generation` Target Handle을 내부 슬롯으로 해석한다. 현재 Main Target 슬롯은 프레임 시작에 DXGI가 선택한 BackBuffer와 RTV에 연결되며, 같은 Handle이라도 실제 BackBuffer는 프레임마다 달라질 수 있다.
@@ -261,7 +265,8 @@ InputFrame → ImGui Panel 구성·Region 수집 → Input Route → World Tick
 - `FViewportPanel`은 `FEditorViewportLayout`을 소유한다. Panel이 보이는 프레임만 Layout의 Viewport를 렌더 목록에 노출하며, 닫으면 Layout·Viewport와 Renderer Target을 해제하고 다시 열 때 기본 상태로 생성한다. Camera(이동 속도 포함)·ViewMode·Layout 상태 복원은 아직 구현하지 않는다. Panel 위쪽의 최소 툴바 줄은 카메라 속도만 표시·조절하며, Image와 입력 Region은 그 아래 남은 영역만 사용한다.
 - Renderer는 off-screen Color Target의 Resource·RTV·SRV, Depth Resource·DSV와 재사용 가능한 Target Slot을 소유한다. Panel은 Handle과 ImGui Texture ID로 사용하는 GPU Descriptor 값만 조회한다. Panel 표시 영역이 연속 변경되는 동안에는 기존 Target을 새 사각형에 스케일해 표시하고, 크기가 안정화된 뒤에만 GPU 완료를 기다려 Target과 Viewport 출력 크기를 한 번 갱신한다.
 - Scene Viewport 렌더 뒤 `EndFrame`이 Color Target을 `PIXEL_SHADER_RESOURCE`로 전환하고 Main SwapChain Target에 ImGui DrawData를 최종 Overlay로 기록한 뒤 한 번만 Present한다. ImGui Overlay는 Renderer의 Shader-visible SRV Heap을 명시적으로 연결한다.
-- 최초 수직 구현은 Single Viewport와 World Outliner의 Actor 검색·단일 선택까지만 포함한다. 실제 2·4분할 활성화, Grid·Gizmo, 다중 선택과 Wireframe·Depth·WorldNormal Pass는 아직 포함하지 않는다. ImGui Overlay는 Main Target에 DSV 없이 기록한다.
+- 최초 수직 구현은 Single Viewport와 World Outliner의 Actor 검색·단일 선택까지만 포함한다. 실제 2·4분할 활성화, Gizmo, 다중 선택과 Wireframe·Depth·WorldNormal Pass는 아직 포함하지 않는다. ImGui Overlay는 Main Target에 DSV 없이 기록한다.
+- Grid 켜기·끄기는 주 메뉴 `View > Grid`가 `FViewportPanel::GetActiveViewportClient()`로 활성 Viewport Client의 상태를 바꾼다(E20에서 Viewport 툴바로 이동). Panel을 닫았다 열면 Layout과 함께 기본값으로 돌아간다.
 
 ## 코드 배치 기준
 
@@ -311,7 +316,7 @@ JisooGameEditor.exe -> main.cpp -> FEngineLoop.Run(FEditorEngine)
 
 프레임 통계는 `FFrameStats`(`Runtime/Core/Time`)가 상한을 거치지 않은 프레임 시작 간격으로 약 0.25초마다 FPS·평균·최대 ms를 산출한다. EngineLoop는 Resize 때 통계를 `Reset`하고 최소화 중에는 집계하지 않으며, 새 값이 나오면 `FEngine::DisplayFrameStats`에 전달한다. Editor Engine은 이를 받아 Viewport Image 모서리에 DrawList 오버레이로 그리고(입력 영역 불변), 받지 않는 Game은 EngineLoop가 `FWindowsWindow::SetTitle`로 창 제목에 FPS를 표시한다. Resize 없이 창을 끌어 옮기는 동안의 Win32 modal loop 정지는 실제 hitch로 집계된다.
 
-`FEngine`은 Input System·Router, World 약한 참조 목록과 D3D12 전용 `FRenderer`를 소유한다. 각 `UWorld`는 CPU-side `FScene`을 소유한다. 한 프레임은 Input Frame 확정·라우팅 → World Tick → 구체 Engine의 Viewport Render → Pending UObject Flush 순서로 처리하므로 현재 Single Thread에서는 World Tick 동안 Scene 갱신을 끝내고 Renderer 구간에는 읽기 전용으로 취급한다. 종료할 때는 Window의 입력 Sink 연결을 먼저 끊고, 구체 Engine이 Viewport·Client를 해제한 뒤 World 파괴와 Pending UObject Flush를 수행하고 Renderer를 종료한다. `FRenderer`는 RHI나 그래픽 API 다형성 계층 없이 `FD3D12Device`, `FD3D12CommandContext`, `FDXGISwapChain`, RenderTarget Handle 슬롯, 프레임별 `FFrameResource`와 `FMeshPassPipeline`을 합성한다. 현재 렌더링 범위는 Family가 지정한 Target의 상태 전환과 Color·Depth Clear, View별 Visible MeshBatch 수집, 순서가 있는 단일 Opaque Mesh Pass의 Draw Command 생성·기록, Present와 Fence 기반 프레임 자원 재사용까지다.
+`FEngine`은 Input System·Router, World 약한 참조 목록과 D3D12 전용 `FRenderer`를 소유한다. 각 `UWorld`는 CPU-side `FScene`을 소유한다. 한 프레임은 Input Frame 확정·라우팅 → World Tick → 구체 Engine의 Viewport Render → Pending UObject Flush 순서로 처리하므로 현재 Single Thread에서는 World Tick 동안 Scene 갱신을 끝내고 Renderer 구간에는 읽기 전용으로 취급한다. 종료할 때는 Window의 입력 Sink 연결을 먼저 끊고, 구체 Engine이 Viewport·Client를 해제한 뒤 World 파괴와 Pending UObject Flush를 수행하고 Renderer를 종료한다. `FRenderer`는 RHI나 그래픽 API 다형성 계층 없이 `FD3D12Device`, `FD3D12CommandContext`, `FDXGISwapChain`, RenderTarget Handle 슬롯, 프레임별 `FFrameResource`와 `FMeshPassPipeline`을 합성한다. 현재 렌더링 범위는 Family가 지정한 Target의 상태 전환과 Color·Depth Clear, View별 Visible MeshBatch와 Family Dynamic Batch 수집, 순서가 있는 Opaque·Line Mesh Pass의 Draw Command 생성·기록, Present와 Fence 기반 프레임 자원 재사용까지다.
 
 첫 수직 검증에서는 ViewportClient가 만드는 View·Projection과 `UTriangleComponent`를 사용한다. Editor Viewport는 비행 카메라를 제공하지만 Game Viewport는 아직 고정 카메라다. `FSceneView::CreateFrustum()`이 View-Projection에서 월드 공간 Frustum을 만들고, `GatherVisibleMeshBatches`는 `IsVisible()`과 Proxy World Bounds의 Frustum 교차를 함께 검사한다(화면 밖 Proxy는 해당 수집에서만 제외되고 Scene에는 남는다). 앞면은 화면 기준 시계 방향이며 Opaque PSO의 Cull Mode는 Back이다. Opaque PSO는 Depth Test·Write(`LESS`, Clear 1.0)를 사용하므로 겹친 Primitive의 가림은 그리기 순서와 무관하다. 기본 World에 생성하는 `RenderValidationTriangle`은 Game 시작 Scene 연결 전까지 실제 실행 경로를 검증하기 위한 임시 콘텐츠다.
 

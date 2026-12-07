@@ -25,10 +25,15 @@
 
 ## Engine Loop와 시간
 
-- [ ] `sleep_for(1ms)`를 실제 Frame Pacing으로 교체한다.
-  - 현재 구현은 고정 Tick Rate가 아니라 busy loop를 완화하는 임시 대기다.
-  - VSync, Waitable Timer 또는 `sleep_until` 기반 deadline을 후보로 검토한다.
-- [ ] 큰 hitch가 Gameplay에 그대로 전달되지 않도록 최대 DeltaSeconds clamp가 필요한지 검토한다.
+- [x] `sleep_for(1ms)`를 실제 Frame Pacing으로 교체한다. (T02 완료)
+  - `FEngineLoop`가 `FFrameTimer`의 deadline(Tick 시작 시각 + 목표 간격)까지만 고해상도 Waitable Timer(`CREATE_WAITABLE_TIMER_HIGH_RESOLUTION`)로 대기한다. 생성에 실패하면 `sleep_for`로 대체한다.
+  - 선택 이유: 기본 속도는 이미 `Present(1, 0)`(VSync)가 정한다. 그러나 VSync만으로는 최소화·가려짐처럼 Present가 대기하지 않는 경우와 VSync를 끌 경우를 막지 못한다. 그래서 VSync는 주 제어로 두고, 그 위에 deadline 대기를 보조 상한으로 둔다(활성 240 FPS, 최소화 30 FPS).
+  - `sleep_until`은 기본 Windows 타이머 해상도(약 15.6ms) 때문에 1~4ms 간격에서 오차가 크고, 전역 `timeBeginPeriod`는 프로세스 외 영향이 있어 쓰지 않았다. 고해상도 Waitable Timer는 Windows 10 1803 이상에서 해상도가 1ms 안팎이다.
+  - 재검토: 렌더링 전용 FPS 제한 설정, VSync On/Off 옵션, 스핀 대기로 Jitter를 더 줄일지는 필요해질 때 검토한다.
+- [x] 큰 hitch가 Gameplay에 그대로 전달되지 않도록 최대 DeltaSeconds clamp를 둔다. (T02 완료)
+  - `FFrameTimer`(`Runtime/Core/Time`)가 Delta를 `[0, 0.1s]`로 자른다. 잘려 나간 시간은 보상하지 않으므로 큰 hitch 동안 시뮬레이션 시간은 실시간보다 느려진다.
+  - Resize·최소화 복귀 시에는 `Reset()`으로 기준을 버려 Delta 0부터 시작한다.
+  - 상한값 0.1s는 임시 기본값이다. 물리·Fixed Tick을 넣을 때(T20) 최대 substep 정책과 함께 다시 정한다.
 - [ ] Gameplay·Rendering의 Variable Tick과 Physics의 Fixed Tick을 분리한다.
   - Fixed Physics가 필요하면 accumulator, 최대 substep 수와 느린 프레임 처리 정책을 함께 정한다.
 - [ ] 입력 → 이동·충돌 → 카메라 → 렌더링의 프레임 순서를 실제 시스템 연결 시 검증한다.

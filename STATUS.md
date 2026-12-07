@@ -10,6 +10,7 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 - Game Scene / Render Scene 분리(FScene, Proxy, Handle)
 - 메시 제출 경로(MeshBatch → Pass → DrawCommand)로 삼각형 렌더
 - Editor: 뷰포트 최대 4칸, 입력 라우팅, 비행 카메라, ImGui UI
+- 프레임 제어: VSync + 고해상도 Waitable Timer 상한, Delta 상한 0.1초(`FFrameTimer`)
 
 ## 아직 없는 것
 충돌, 라이팅, Static Mesh·Material, 장면 저장·로드. 보드·벽면 주행은 기반 이후 검증하고 채택 여부를 정한다([개발 계획](docs/human/development-plan.md)).
@@ -24,10 +25,9 @@ DX12 엔진의 **기반 구현 단계**. 객체 시스템 → Game/Render Scene 
 | 코드 주석은 Epic 방식의 한글로 쓴다 | 코드로 알기 어려운 의도·계약만 남기고 빠르게 학습하기 위해 | [결정](docs/ai/decisions/Epic%20Games%20방식%20한글%20코드%20주석%20결정.md) |
 
 ## 남은 문제 (임시 구현)
-- 프레임 속도 제어가 임시 `sleep_for(1ms)`
 - UObject 참조가 `FObjectHandle` 직접 저장(타입 안전 포인터로 교체 예정)
 - 셰이더·PSO 선택이 단일 경로(Opaque Pass 하나)
-- 전체 목록 42개(미완료 37): [재검토 목록](docs/ai/implementation-revisit-list.md)
+- 전체 목록 42개(미완료 35): [재검토 목록](docs/ai/implementation-revisit-list.md)
 
 ## 더 보기
 [구현 Task 목록](docs/ai/task-list.md) · [아키텍처](docs/ai/architecture.md) · [테스트](docs/ai/testing.md) · [시작하기](docs/human/getting-started.md) · [학습 노트](docs/human/learning) · 주제별 요약: [Scene 분리](docs/human/learning/Game-Scene과-Render-Scene.md)

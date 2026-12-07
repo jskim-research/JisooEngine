@@ -3,6 +3,7 @@
 #include <iostream>
 #include <string_view>
 
+void RegisterColorTests(FTestRunner& Runner);
 void RegisterCoreUObjectTests(FTestRunner& Runner);
 void RegisterEngineLifecycleTests(FTestRunner& Runner);
 void RegisterSceneComponentTests(FTestRunner& Runner);
@@ -25,6 +26,7 @@ int main(int ArgumentCount, char* Arguments[])
     }
 
     FTestRunner Runner;
+    RegisterColorTests(Runner);
     RegisterCoreUObjectTests(Runner);
     RegisterEngineLifecycleTests(Runner);
     RegisterSceneComponentTests(Runner);

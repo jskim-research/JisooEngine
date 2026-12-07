@@ -243,6 +243,7 @@ if(BUILD_TESTING)
     )
     jisoo_configure_target(JisooEngineTests "${CMAKE_CURRENT_SOURCE_DIR}")
 
+    add_test(NAME Jisoo.Color COMMAND JisooEngineTests --suite Color)
     add_test(NAME Jisoo.CoreUObject COMMAND JisooEngineTests --suite CoreUObject)
     add_test(NAME Jisoo.EngineLifecycle COMMAND JisooEngineTests --suite EngineLifecycle)
     add_test(NAME Jisoo.SceneComponent COMMAND JisooEngineTests --suite SceneComponent)

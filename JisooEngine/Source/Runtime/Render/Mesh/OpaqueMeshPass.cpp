@@ -139,7 +139,8 @@ bool FOpaqueMeshPass::Initialize(
         D3D12_COLOR_WRITE_ENABLE_ALL;
     PipelineDescription.SampleMask = UINT_MAX;
     PipelineDescription.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
-    PipelineDescription.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+    PipelineDescription.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+    // 앞면은 화면에서 시계 방향이다(docs/ai/coordinate-system.md의 Winding 규칙).
     PipelineDescription.RasterizerState.FrontCounterClockwise = FALSE;
     PipelineDescription.RasterizerState.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
     PipelineDescription.RasterizerState.DepthBiasClamp =

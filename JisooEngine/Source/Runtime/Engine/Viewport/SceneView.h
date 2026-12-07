@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Runtime/Core/Math/MathTypes.h"
+#include "Runtime/Render/Scene/Frustum.h"
 #include "Runtime/Render/Target/RenderTargetHandle.h"
 
 #include <cstdint>
@@ -44,6 +45,12 @@ struct FSceneView
     [[nodiscard]] FMatrix GetViewProjectionMatrix() const
     {
         return ViewMatrix * ProjectionMatrix;
+    }
+
+    /** 이 View의 월드 공간 시야 절두체를 만든다. Primitive Culling에 쓴다. */
+    [[nodiscard]] FFrustum CreateFrustum() const
+    {
+        return FFrustum::FromViewProjection(GetViewProjectionMatrix());
     }
 };
 

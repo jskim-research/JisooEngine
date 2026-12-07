@@ -61,7 +61,7 @@ S = 파일 1~3개, 한 번의 작업으로 끝남 / M = 한 모듈 안 여러 �
 | T23 | E 진단·실행 | Debug Layer·PIX·DRED | (T06 권장) | S~M | - | 미진행 |
 | T24 | E 진단·실행 | 패키징·exe·PDB 보존 | T16 | M | - | 미진행 |
 | T25 | C 장면 | GC와 강한 참조 `TObjectPtr` | T03, T14 | L | 승인·결정 | 미진행 |
-| T26 | E 진단·실행 | Frame 표시(FPS·프레임 시간) | T02 | S | 결정 | 미진행 |
+| T26 | E 진단·실행 | Frame 표시(FPS·프레임 시간) | T02 | S~M | - | 미진행 |
 | V1 | F 수직 검증 | 충돌 질의 검증 | T20, T21 | S | - | 미진행 |
 | V2 | F 수직 검증 | 기본 이동 | T20, T21 | M | - | 미진행 |
 | V3 | F 수직 검증 | 벽 한 면 | T20, T21 | M | - | 미진행 |
@@ -309,19 +309,16 @@ T01~T03, T06, T09는 서로 독립이라 병렬로 맡길 수 있다.
 - 완료 조건: 스크립트 한 번으로 exe·PDB·콘텐츠·설정이 담긴 폴더 생성 후 Visual Studio 없이 실행됨. 소스 커밋 해시가 빌드에 기록됨. 크래시 덤프를 PDB로 분석하는 절차를 문서화하고 의도적 크래시로 확인.
 - 크기: M
 
-### T26 Frame 표시(FPS·프레임 시간) — **결정 필요**(Game 표시 방식, Editor 구현은 막지 않음)
+### T26 Frame 표시(FPS·프레임 시간) — 결정 완료: Game은 창 제목 표시(B안)
 - 상태: 미진행
-- 목표: Editor 화면에 FPS와 프레임 시간(ms)을 보여 준다.
+- 목표: Editor 화면에 FPS와 프레임 시간(ms)을 보여 주고, Game 실행 파일은 창 제목 표시줄에 FPS를 표시한다.
 - 선행: T02 (시계 주입형 `FFrameTimer`가 프레임 시간의 원천). 현재 Editor ImGui 기반은 이미 구현되어 있어 별도 선행이 아니다.
-- 변경 범위: `JisooEngine/Source/Editor/UI`(Viewport 모서리 ImGui 오버레이), Engine이 프레임 시간 값을 읽기 전용으로 제공하는 최소 인터페이스(`Runtime/Engine` 또는 `Runtime/Launch`, 새 모듈·타깃 없음), `JisooEngine/Tests/` 계산 테스트
-- 기본 방침(사소한 선택, 구현 때 문서에 기록): 표시 위치는 Viewport 모서리 오버레이, 갱신 주기는 약 0.25초 평균, 표시 항목은 FPS·평균 frame ms·최대 frame ms.
-- 완료 조건: 프레임 시간 이동 평균·FPS 계산이 순수 로직으로 분리되어 단위 테스트 통과(일정 간격 입력 → 기대 FPS, 갱신 주기 경계, 0 프레임 시간 입력 방어). `BuildAll.bat Debug`·`Release`와 `RunTests.bat` 통과. Game 실행 파일이 ImGui를 링크하지 않는 기존 규칙과 의존 방향 규칙 유지. Editor 실행에서 표시가 뜨는지는 수동 확인 항목으로 따로 적는다.
-- 크기: S
-- 결정 필요: Game 실행 파일(ImGui 없음)에서 FPS를 어떻게 보일 것인가. 이 결정이 Editor 표시 구현을 막지는 않으므로 Editor는 결정 전에도 진행할 수 있다.
-  - A. Editor에서만 표시하고 Game은 표시하지 않는다. 장점: 추가 구현이 없고 Game의 의존 방향이 그대로다. 한계: Game 단독 실행에서 프레임 상태를 볼 수 없다.
-  - B. Game에서도 창 제목 표시줄에 FPS 문자열을 표시한다(`SetWindowText`). 장점: 새 렌더 기능 없이 Game에서도 확인할 수 있다. 한계: 제목 갱신이 잦으면 거슬리고 풀스크린에서는 보이지 않는다.
-  - C. Game용 최소 텍스트 렌더링을 도입한다. 장점: Game 화면 안에 표시할 수 있다. 한계: 새 렌더 기능이라 사용자 승인이 필요하고 범위가 S를 넘는다.
-  - 권장: B. 새 렌더 기능 없이 Game에서도 확인할 수 있고, 텍스트 렌더링은 필요해질 때 따로 승인받아 도입하면 된다.
+- 변경 범위: `JisooEngine/Source/Editor/UI`(Viewport 모서리 ImGui 오버레이), Engine이 프레임 시간 값을 읽기 전용으로 제공하는 최소 인터페이스(`Runtime/Engine` 또는 `Runtime/Launch`, 새 모듈·타깃 없음), `Runtime/Platform/Windows`의 `FWindowsWindow`에 창 제목 갱신 기능(`SetWindowText` 기반, 현재 제목 변경 API가 없어 추가 필요), Game 실행 경로의 제목 갱신 호출, `JisooEngine/Tests/` 계산·포맷 테스트
+- 기본 방침(사소한 선택, 구현 때 문서에 기록): Editor 표시 위치는 Viewport 모서리 오버레이, 갱신 주기는 약 0.25초 평균, 표시 항목은 FPS·평균 frame ms·최대 frame ms. Game 제목 갱신 주기도 같은 약 0.25초이며 FPS 계산 로직은 Editor와 공유한다.
+- 완료 조건: 프레임 시간 이동 평균·FPS 계산이 순수 로직으로 분리되어 단위 테스트 통과(일정 간격 입력 → 기대 FPS, 갱신 주기 경계, 0 프레임 시간 입력 방어). 창 제목 문자열 생성(포맷)을 순수 함수로 분리해 단위 테스트 통과. `BuildAll.bat Debug`·`Release`와 `RunTests.bat` 통과. Game 실행 파일이 ImGui를 링크하지 않는 기존 규칙과 의존 방향 규칙 유지. 수동 확인 항목으로 따로 적는다: Editor 실행에서 오버레이 표시가 뜨는지, Game 실행에서 창 제목에 FPS가 갱신되어 표시되는지.
+- 크기: S~M (Editor 오버레이, 공유 계산 로직, Game 창 제목 갱신으로 세 갈래)
+- 결정: Game 실행 파일(ImGui 없음)의 FPS 표시는 사용자가 B안(창 제목 표시줄, `SetWindowText`)으로 확정했다. 검토한 대안은 A(Editor에서만 표시), C(Game용 최소 텍스트 렌더링, 새 렌더 기능이라 별도 승인 필요)였다.
+- 비고: 제목 표시는 창 모드에서만 보이고 풀스크린에서는 보이지 않는다. 필요해지면 C안을 별도 Task로 올린다.
 
 ## F. 기능 수직 검증과 채택 (개발 계획 2·3절)
 
